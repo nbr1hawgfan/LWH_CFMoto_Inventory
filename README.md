@@ -1,0 +1,55 @@
+# CFMoto Inventory (LWH / ArcBest) - customer app v3
+
+PIN-protected inventory PWA for CFMoto units at Logistics Warehouse, 8501 State Hwy 45 (WHSE30), bill-to ArcBest.
+Same template as the Nissan app (`LWH_Nissan_Inventory`): LWH branding in ArcBest colors (Deep Blue `#0D2E4A`,
+Teal `#3CAF96`), the look of the ArcBest dock appointment app. CFMoto users only ever see CFMoto data.
+
+## Tabs
+| Tab | What it does |
+|---|---|
+| Dashboard | Find-anything search, units on hand, latest day in / out, on hand by origin (shipped from), last 14 days, top items |
+| Inventory | Smart search, Serial Number / Arrived / Color / Bill-To Ref always shown, click a row for every field, its history and its tag |
+| Items | Every item number with units, qty, bays |
+| Transactions | Loads and units in / out, by shipper / consignee, up to 92 days |
+| History | The life of a unit, including shipped ones: arrived + inbound Bill-To Ref + shipped from, shipped + outbound Bill-To Ref + consignee / dealer. Paste Serial Numbers, Control #s, a Bill-To Ref or a receipt |
+| Cycle Counts | Same as the Nissan / Trane / Franklin apps |
+| 4x6 Tags | One 4x6 label per unit, Serial Number as the large barcode |
+| Users | Admins only |
+
+## CFMoto fields (birdseye `WSE_INV_Transactions`)
+| App label | WMS field |
+|---|---|
+| Serial Number | Comments (`customer_id`), the large tag barcode |
+| Arrived | SystemCreatedOn (`date_received`). LotNum holds the color for CFMoto, so the arrival date comes from here |
+| Color | LotNum (`lot_number`) |
+| Item / Description / Qty | ItemNm / ItemDesc / Qty (units are 1; accessory kits can be more) |
+| Bill-To Ref | `FreightBillHeader.BillToRefNum` of the unit's receipt (current_inventory.sql 2.4) |
+| Shipped From | `FreightBillHeader.ShipperName` of the receipt (Vendor is always CFMOTO, so origin comes from the load) |
+| Bay / Warehouse / Control # / INV Receipt | as in every LWH app |
+
+All labels, the always-shown columns and the tag layout are in Supabase `cust_app_customers.v3` for `CFMOTO`. Change them
+there once we see real CFMoto tags; no redeploy needed.
+
+## Unit history
+`C:\LWHCompanion\UnitHistory\Sync-UnitHistory.ps1` copies CFMoto inbound and outbound events from
+`vWeb_WHSE_Transactions` (with each event's Bill-To Ref and the load's shipper / consignee / carrier) into Supabase
+`cust_unit_events`, which keeps them forever. Double-click:
+- `Run-UnitHistory.cmd`: last 7 days (safe any time)
+- `Backfill-UnitHistory.cmd`: everything
+- `Schedule-UnitHistory-Hourly.cmd`: once, to run it every hour
+
+## How it fits together
+| Piece | Where |
+|---|---|
+| PWA (this repo) | GitHub Pages (or `cfmoto.logisticswarehouse.net`, already allowed by the backend) |
+| `customer-app-v3` edge function | Supabase LWH Companion. Source: `supabase/functions/customer-app-v3` |
+| `cust3_*` SQL, `cust_unit_events` | Supabase. Source: `supabase/sql/` |
+| Inventory | hourly `RunInventoryPipeline.ps1` (`current_inventory.sql` 2.4) |
+| History | `powershell/Sync-UnitHistory.ps1` (copy in `C:\LWHCompanion\UnitHistory`) |
+
+## Roles
+Customer (inventory, history, tags, count results), LWH (also runs cycle counts), Admin (also the Users tab).
+PINs are exactly 6 digits and unique within the app; there is always at least one admin.
+
+## Version
+3.1.0 (2026-11-28). Bump `CACHE` in `sw.js` on every release.
