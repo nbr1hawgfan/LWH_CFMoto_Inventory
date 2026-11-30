@@ -10,3 +10,8 @@
    - cust3_search: color: filter now matches unique2 (was lot_number).
    - CFMOTO v3 config: column "Color" = unique2, "Lot Date" = lot_number (detail only);
      tag fields = item_number, item_description, unique2, date_received, bill_to_ref, bay. */
+
+/* Applied 2026-11-30 — cust3_dashboard_inbound_from_inventory:
+   Inbound per day (In today + 14-day chart) = greater of transaction_history inbound and units on hand
+   received that day, so it matches Units on hand when the transactions feed lags. "Today" is now the
+   Chicago calendar date (was the latest day in the transactions feed). */
