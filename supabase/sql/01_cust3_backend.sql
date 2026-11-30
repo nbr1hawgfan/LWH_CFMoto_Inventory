@@ -200,7 +200,7 @@ begin
            when 'REF'     then upper(m.bill_to_ref) like t2.pat
            when 'LOT'     then upper(m.lot_number) like t2.pat
            when 'FCFS'    then upper(m.lot_number) like t2.pat
-           when 'COLOR'   then upper(m.lot_number) like t2.pat
+           when 'COLOR'   then upper(m.unique2) like t2.pat
            when 'DEALER'  then upper(m.lot_additional) like t2.pat
            when 'DESC'    then upper(coalesce(m.item_description, '')) like t2.pat
            when 'SERIAL'  then upper(m.unique2) like t2.pat or upper(m.unique8) like t2.pat

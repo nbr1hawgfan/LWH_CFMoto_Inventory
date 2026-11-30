@@ -436,7 +436,7 @@
     const loadHit = new Set(t.loads.filter((l) => [l.inv_receipt, l.bill_to_ref, l.items, l.shipper, l.consignee, l.carrier, l.trailer].some(has))
                                     .map((l) => l.inv_receipt));
     let pallets = t.pallets.filter((p) => loadHit.has(p.inv_receipt) ||
-      [p.item_number, p.item_description, p.bill_to_ref, p.inv_receipt, p.lwh_id, p.made_from, p.customer_id, p.lot_number].some(has));
+      [p.item_number, p.item_description, p.bill_to_ref, p.inv_receipt, p.lwh_id, p.made_from, p.customer_id, p.lot_number, p.unique2].some(has));
     // An outbound record gets a new LWH ID and keeps the original in made_from: pull in the other half of each
     // matched unit, so searching the inbound number also shows its outbound (and the other way round).
     const linked = new Set();

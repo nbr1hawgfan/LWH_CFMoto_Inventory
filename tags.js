@@ -16,10 +16,10 @@
   const ASK_OVER = 150;
 
   const cfg = () => Object.assign({ big: "customer_id", fallback: "lwh_id", small: "lwh_id",
-    fields: ["item_number", "item_description", "lot_number", "date_received", "bay"] },
+    fields: ["item_number", "item_description", "unique2", "date_received", "bay"] },
     (A.S.dash && A.S.dash.customer && A.S.dash.customer.tag) || (A.S.config && A.S.config.tag) || {});   // dashboard copy is fresh
   const label = (k) => A.labelOf(k, { lwh_id: "LWH ID", customer_id: "Customer ID", item_number: "Item", bay: "Bay",
-    date_received: "Received", lot_number: "Lot", item_description: "Description" }[k] || k);
+    date_received: "Received", lot_number: "Lot", unique2: "Color", item_description: "Description" }[k] || k);
   const val = (row, k) => {
     const v = row[k];
     if (v === null || v === undefined) return "";
@@ -135,7 +135,7 @@
     const row = (A.S.lastSearch && A.S.lastSearch.rows[0]) || T.rows[0];
     if (row) return print([row], "test tag");
     print([{ lwh_id: "4369393", customer_id: "5931-T26228662", item_number: "3102MX427CRE", item_description: "3102M-X427CRE",
-      category: "Transmissions", chassis: "", unique2: "X428EQ18622287", lot_additional: "", lot_number: "20261125",
+      category: "Transmissions", chassis: "", unique2: "NEBULA BLACK", lot_additional: "", lot_number: "20261125",
       date_received: "2026-11-25", bay: "TEST", location: "TEST TAG" }], "test tag");
   }
 
