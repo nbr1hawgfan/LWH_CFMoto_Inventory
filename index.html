@@ -108,6 +108,14 @@
             <th>Item #</th><th>Description</th><th class="r" data-term="Units">Pallets</th><th class="r">Qty</th><th class="r">Bays</th><th class="r">Oldest (days)</th>
           </tr></thead><tbody></tbody></table></div>
         </article>
+        <article class="card wide" id="cardItemColors" hidden>
+          <div class="card-head">
+            <h2>On hand by item and <span id="icColorTerm">color</span></h2>
+            <input id="icFilter" class="ic-filter" type="search" placeholder="Filter" aria-label="Filter item and color totals">
+          </div>
+          <div class="table-wrap"><table id="dashItemColors"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+          <p class="hint">Select a number to see those units.</p>
+        </article>
         <article class="card wide" id="cardOrigins" hidden>
           <h2>On hand by origin</h2>
           <div id="dashOrigins" class="hbars"></div>

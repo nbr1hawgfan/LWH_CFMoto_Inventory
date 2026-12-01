@@ -459,3 +459,11 @@ tr.inactive td{color:var(--muted)}
 .action-group{display:flex;gap:10px;flex-wrap:wrap}
 .result-line{margin:4px 0 12px}
 .result-line:empty{display:none}
+
+/* On hand by item and color */
+.ic-filter{flex:0 1 260px;min-width:0;padding:6px 10px;border:1px solid var(--line,#cfd6de);border-radius:6px;font:inherit}
+#dashItemColors th.r,#dashItemColors td.r{min-width:70px}
+#dashItemColors .ic-zero{color:#9aa4ae}
+#dashItemColors tfoot td{border-top:2px solid currentColor}
+#dashItemColors .btn.link{padding:0}
+#cardItemColors .hint{font-size:13px;color:var(--muted);margin:8px 0 0}
