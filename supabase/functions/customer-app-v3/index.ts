@@ -23,6 +23,7 @@
     transactions { from, to, direction, log }
     tag_log      { count, what }
     history      { query }  -> a unit's whole life (in + Bill-To Ref + shipper, out + Bill-To Ref + consignee)
+    photos       { query }  -> dock photos (appointment app) for those units/loads, as 1-hour signed URLs
     cc_*         same as v2 (admin acts as LWH)
     users        admin: list users + recent activity
     user_add     admin: { name, pin, role }
@@ -351,6 +352,24 @@ async function handle(action: string, body: any, s: Session) {
       const data = await rpc("cust3_unit_history", { p_customer: C, p_query: q });
       if (body.log) await log(C, U, `Looked up history for "${q.slice(0, 80)}"`);
       return data;
+    }
+
+    case "photos": {
+      const q = text(body.query, 4000);
+      if (q.length < 3) throw new UserError("Enter a Serial Number, Bill-To Ref, Control # or INV receipt.");
+      const data = await rpc("cust3_photos", { p_customer: C, p_query: q });
+      // deno-lint-ignore no-explicit-any
+      const loads: any[] = data.loads ?? [];
+      const paths = loads.flatMap((l) => (l.photos ?? []).map((p: { path: string }) => p.path));
+      if (paths.length) {
+        const { data: signed, error } = await db.storage.from("dock-photos").createSignedUrls(paths, 3600);
+        if (error) throw error;
+        const url = new Map((signed ?? []).map((x) => [x.path, x.signedUrl]));
+        // deno-lint-ignore no-explicit-any
+        loads.forEach((l) => (l.photos ?? []).forEach((p: any) => { p.url = url.get(p.path) ?? null; delete p.path; }));
+      }
+      if (body.log) await log(C, U, `Viewed dock photos for "${q.slice(0, 80)}"`);
+      return { loads };
     }
 
     case "tag_log": {

@@ -391,6 +391,8 @@
     const btns = [{ label: "Close" }];
     if (S.features.tags && window.Tags) btns.unshift({ label: "Print 4x6 tag", cls: "primary", onClick: () => { closeModal(); window.Tags.print([row], "1 " + unit()); } });
     if (S.features.unit_history && window.UnitHistory) btns.unshift({ label: "History", onClick: () => { closeModal(); window.UnitHistory.forUnit(row); } });
+    if (window.DockPhotos && window.DockPhotos.on() && (row.bill_to_ref || row.customer_id))
+      btns.unshift({ label: "Dock photos", onClick: () => { closeModal(); window.DockPhotos.show(row.bill_to_ref || row.customer_id, "Dock photos · " + (row.customer_id || row.bill_to_ref)); } });
     openModal(`${labelOf("lwh_id", "LWH ID")} ${row.lwh_id}`, body, btns);
   }
 
@@ -464,8 +466,10 @@
     : cols.flatMap((c) => (c[0] === "item_description" ? [c, ["unique2", labelOf("unique2", "Color")]] : [c]));
   const palletCols = () => withColor(S.dash && S.dash.has_customer_ids === false ? PALLET_COLS.filter(([k]) => k !== "customer_id") : PALLET_COLS)
     .map(([k, l]) => [k, k === "lwh_id" ? labelOf("lwh_id", l) : k === "made_from" ? "From " + labelOf("lwh_id", "LWH ID") : k === "customer_id" ? labelOf("customer_id", l) : l]);
-  const loadCols = () => LOAD_COLS.map(([k, l]) => (k === "items" && txColor() ? ["items_full", "Items (Item # · Description · " + labelOf("unique2", "Color") + ")"]
+  const loadColsBase = () => LOAD_COLS.map(([k, l]) => (k === "items" && txColor() ? ["items_full", "Items (Item # · Description · " + labelOf("unique2", "Color") + ")"]
                                                    : [k, k === "pallets" ? cap(units()) : l]));
+  const loadCols = () => loadColsBase();
+  const photoCol = () => !!(window.DockPhotos && window.DockPhotos.on());
 
   const OPEN_LABEL = "Not closed out yet";
   const partyOf = (l) => (l.direction === "Inbound" ? l.shipper : l.consignee) || (l.status === "Open" ? OPEN_LABEL : "Not recorded");
@@ -551,15 +555,17 @@
     }
 
     const loads = S.txView === "loads", cols = loads ? loadCols() : palletCols(), rows = loads ? data.loads : data.pallets;
-    $("txTable").querySelector("thead").innerHTML = "<tr>" + cols.map(([k, l]) => `<th${NUM_KEYS.has(k) ? ' class="r"' : ""}>${l}</th>`).join("") + "</tr>";
-    $("txTable").querySelector("tbody").innerHTML = rows.length ? rows.map((r) => "<tr>" + cols.map(([k]) => {
+    const ph = loads && photoCol();
+    $("txTable").querySelector("thead").innerHTML = "<tr>" + (ph ? "<th>Photos</th>" : "") + cols.map(([k, l]) => `<th${NUM_KEYS.has(k) ? ' class="r"' : ""}>${l}</th>`).join("") + "</tr>";
+    $("txTable").querySelector("tbody").innerHTML = rows.length ? rows.map((r) => "<tr>" + (ph ? `<td>${r.direction === "Inbound" && r.bill_to_ref
+        ? `<button class="btn small" data-photos="${esc(r.bill_to_ref)}" data-rcpt="${esc(r.inv_receipt)}" title="Seal and unloading photos from the dock">View</button>` : ""}</td>` : "") + cols.map(([k]) => {
       if (k === "direction") return `<td><span class="dir ${esc(r[k])}">${esc(r[k])}</span></td>`;
       if (k === "status") return `<td class="${r[k] === "Open" ? "status-open" : ""}">${esc(r[k] === "Open" ? "Open (not closed out)" : r[k])}</td>`;
       if (k === "items") return `<td class="wrap">${esc(r[k])}</td>`;
       if (k === "items_full") return `<td class="wrap items-full">${String(r[k] || "").split("\n").map(esc).join("<br>")}</td>`;
       return cell(k, r);
     }).join("") + "</tr>").join("")
-      : `<tr><td class="empty" colspan="${cols.length}">No ${loads ? "loads" : units()} in this date range.</td></tr>`;
+      : `<tr><td class="empty" colspan="${cols.length + (ph ? 1 : 0)}">No ${loads ? "loads" : units()} in this date range.</td></tr>`;
     $("txInfo").textContent = rows.length || !q
       ? `${range}: ${plural(rows.length, loads ? "load" : unit())}`
       : `${range}: nothing found. Try part of the number, or widen the dates.`;
@@ -686,6 +692,10 @@
     const b = e.target.closest("[data-find]"); if (b && b.dataset.find) runSearch(b.dataset.find);
   }));
   $("icFilter").addEventListener("input", renderItemColors);
+  $("txTable").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-photos]"); if (!b || !window.DockPhotos) return;
+    window.DockPhotos.show(b.dataset.photos, `Dock photos · ${b.dataset.photos} (receipt ${b.dataset.rcpt})`);
+  });
   $("dashItemColors").addEventListener("click", (e) => {
     const b = e.target.closest("[data-ic-item],[data-ic-color]"); if (!b) return;
     const q = [b.dataset.icItem ? "item:" + quoteIfNeeded(b.dataset.icItem) : "",

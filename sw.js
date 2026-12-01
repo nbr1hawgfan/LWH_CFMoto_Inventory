@@ -1,6 +1,6 @@
 /* Caches the app shell only. Inventory and count data always come live from the server. */
-const CACHE = "cfmoto-inv-v3.1.7";
-const SHELL = ["./", "index.html", "styles.css", "app.js", "counts.js", "print.js", "tags.js", "users.js", "history.js", "config.js", "manifest.json", "assets/js/JsBarcode.all.min.js",
+const CACHE = "cfmoto-inv-v3.2.0";
+const SHELL = ["./", "index.html", "styles.css", "app.js", "counts.js", "print.js", "tags.js", "users.js", "history.js", "photos.js", "config.js", "manifest.json", "assets/js/JsBarcode.all.min.js", "assets/js/jszip.min.js",
                "assets/fonts/inter-latin-400-normal.woff2", "assets/fonts/inter-latin-600-normal.woff2",
                "assets/fonts/inter-latin-700-normal.woff2", "assets/fonts/oswald-latin-600-normal.woff2",
                "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png"];

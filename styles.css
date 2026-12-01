@@ -467,3 +467,22 @@ tr.inactive td{color:var(--muted)}
 #dashItemColors tfoot td{border-top:2px solid currentColor}
 #dashItemColors .btn.link{padding:0}
 #cardItemColors .hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+
+/* Dock photos */
+.modal.wide .modal-card{max-width:1100px}
+.ph-load{margin-bottom:22px}
+.ph-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ph-thumb{position:relative;padding:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#eef1f4;cursor:zoom-in;aspect-ratio:3/4}
+.ph-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ph-thumb span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:3px 6px;text-align:left}
+.ph-thumb:focus-visible{outline:3px solid var(--teal,#3CAF96);outline-offset:2px}
+.ph-viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;display:flex;align-items:center;justify-content:center}
+.ph-viewer[hidden]{display:none}
+.ph-viewer figure{margin:0;max-width:92vw;max-height:88vh;display:flex;flex-direction:column;align-items:center}
+.ph-viewer img{max-width:92vw;max-height:80vh;object-fit:contain}
+.ph-viewer figcaption{color:#fff;font-size:14px;margin-top:8px;text-align:center}
+.ph-x{position:absolute;top:10px;right:16px;background:none;border:0;color:#fff;font-size:40px;cursor:pointer;line-height:1}
+.ph-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);border:0;color:#fff;font-size:44px;width:52px;height:72px;cursor:pointer;border-radius:4px}
+.ph-nav.prev{left:12px}.ph-nav.next{right:12px}
+.ph-dl{position:absolute;bottom:16px;right:16px}
