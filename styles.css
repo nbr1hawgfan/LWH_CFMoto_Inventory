@@ -166,6 +166,7 @@ th.sorted::after{content:" \25BE"}
 th.sorted.asc::after{content:" \25B4"}
 td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 td.wrap{white-space:normal;min-width:200px}
+td.items-full{min-width:320px;line-height:1.45}
 tbody tr:nth-child(even) td{background:#FAFAFA}
 tbody tr:hover td{background:var(--red-tint)}
 tr.clickable{cursor:pointer}

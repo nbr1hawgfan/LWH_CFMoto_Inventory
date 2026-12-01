@@ -406,6 +406,11 @@
     try {
       S.party = null;
       S.tx = await api("transactions", { from: $("txFrom").value, to: $("txTo").value, direction: $("txDir").value, log: !!log });
+      // Per-load item lines (item · description · color · units) for customers with tx_color on.
+      (S.tx.loads || []).forEach((l) => {
+        l.items_full = (l.lines || []).map((x) => [x.item_number, x.item_description !== x.item_number ? x.item_description : "", x.unique2]
+          .filter(Boolean).join(" · ") + ` (${num(x.units)})`).join("\n") || l.items || "";
+      });
       if (S.tx.from !== $("txFrom").value) $("txFrom").value = S.tx.from;
       renderTx();
       return S.tx;
@@ -420,9 +425,14 @@
     ["lwh_id", "LWH ID"], ["made_from", "From LWH ID"], ["customer_id", "Customer ID"], ["item_number", "Item #"], ["item_description", "Item Description"],
     ["qty", "Qty"], ["location", "Warehouse"]];
 
-  const palletCols = () => (S.dash && S.dash.has_customer_ids === false ? PALLET_COLS.filter(([k]) => k !== "customer_id") : PALLET_COLS)
+  const feat = () => Object.assign({}, S.features, (S.dash && S.dash.customer && S.dash.customer.features) || {});
+  const txColor = () => !!feat().tx_color;
+  const withColor = (cols) => !txColor() ? cols
+    : cols.flatMap((c) => (c[0] === "item_description" ? [c, ["unique2", labelOf("unique2", "Color")]] : [c]));
+  const palletCols = () => withColor(S.dash && S.dash.has_customer_ids === false ? PALLET_COLS.filter(([k]) => k !== "customer_id") : PALLET_COLS)
     .map(([k, l]) => [k, k === "lwh_id" ? labelOf("lwh_id", l) : k === "made_from" ? "From " + labelOf("lwh_id", "LWH ID") : k === "customer_id" ? labelOf("customer_id", l) : l]);
-  const loadCols = () => LOAD_COLS.map(([k, l]) => [k, k === "pallets" ? cap(units()) : l]);
+  const loadCols = () => LOAD_COLS.map(([k, l]) => (k === "items" && txColor() ? ["items_full", "Items (Item # · Description · " + labelOf("unique2", "Color") + ")"]
+                                                   : [k, k === "pallets" ? cap(units()) : l]));
 
   const OPEN_LABEL = "Not closed out yet";
   const partyOf = (l) => (l.direction === "Inbound" ? l.shipper : l.consignee) || (l.status === "Open" ? OPEN_LABEL : "Not recorded");
@@ -433,7 +443,7 @@
     const t = S.tx, q = ($("txQ").value || "").trim().toUpperCase();
     if (!q) return { loads: t.loads, pallets: t.pallets };
     const has = (v) => String(v ?? "").toUpperCase().includes(q);
-    const loadHit = new Set(t.loads.filter((l) => [l.inv_receipt, l.bill_to_ref, l.items, l.shipper, l.consignee, l.carrier, l.trailer].some(has))
+    const loadHit = new Set(t.loads.filter((l) => [l.inv_receipt, l.bill_to_ref, l.items, l.items_full, l.shipper, l.consignee, l.carrier, l.trailer].some(has))
                                     .map((l) => l.inv_receipt));
     let pallets = t.pallets.filter((p) => loadHit.has(p.inv_receipt) ||
       [p.item_number, p.item_description, p.bill_to_ref, p.inv_receipt, p.lwh_id, p.made_from, p.customer_id, p.lot_number, p.unique2].some(has));
@@ -513,6 +523,7 @@
       if (k === "direction") return `<td><span class="dir ${esc(r[k])}">${esc(r[k])}</span></td>`;
       if (k === "status") return `<td class="${r[k] === "Open" ? "status-open" : ""}">${esc(r[k] === "Open" ? "Open (not closed out)" : r[k])}</td>`;
       if (k === "items") return `<td class="wrap">${esc(r[k])}</td>`;
+      if (k === "items_full") return `<td class="wrap items-full">${String(r[k] || "").split("\n").map(esc).join("<br>")}</td>`;
       return cell(k, r);
     }).join("") + "</tr>").join("")
       : `<tr><td class="empty" colspan="${cols.length}">No ${loads ? "loads" : units()} in this date range.</td></tr>`;
