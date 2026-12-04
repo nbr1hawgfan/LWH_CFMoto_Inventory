@@ -402,11 +402,40 @@
   function autosize(t) { t.style.height = "auto"; t.style.height = Math.min(240, Math.max(52, t.scrollHeight + 4)) + "px"; }
 
   /* ---------- items ---------- */
+  // Item master (CFMoto's master list): model name, category and where each item may ship. Items on hand that are not
+  // on the list show "Not on item list" (usually a mistyped item # at receiving).
+  const master = () => S.dash.item_master || [];
+  const shipPill = (s) => !s ? "" : `<span class="pill ship ${s === "Everywhere" ? "ev" : s === "Not on item list" ? "no" : "ca"}">${esc(s === "Everywhere" || s === "Not on item list" ? s : s + " only")}</span>`;
+  function itemRowsAll() {
+    const m = master(), byNum = {};
+    m.forEach((x) => (byNum[x.item_number] = x));
+    const rows = S.dash.items.map((i) => {
+      const x = byNum[(i.item_number || "").toUpperCase()];
+      return { ...i, ship_to: m.length ? (x ? x.ship_to : "Not on item list") : "", model: x ? x.model : "", wms_description: i.description,
+               description: x ? x.model : i.description };
+    });
+    if (m.length && $("itemAll").checked) {
+      const have = new Set(rows.map((r) => (r.item_number || "").toUpperCase()));
+      m.filter((x) => !have.has(x.item_number)).forEach((x) => rows.push({ item_number: x.item_number, description: x.model, model: x.model, wms_description: "",
+        category: x.model_group, ship_to: x.ship_to, pallets: 0, qty: 0, bays: 0, oldest: null, max_age: null, none: true }));
+    }
+    return rows;
+  }
   function renderItems() {
-    const f = $("itemFilter").value.trim().toUpperCase();
+    const f = $("itemFilter").value.trim().toUpperCase(), sf = $("itemShip").value, hasM = master().length > 0;
     const { key, asc } = S.itemSort;
-    let rows = S.dash.items.filter((i) => !f || (i.item_number || "").toUpperCase().includes(f) ||
-                                             (i.description || "").toUpperCase().includes(f) || (i.category || "").toUpperCase().includes(f));
+    $("itemShip").hidden = $("itemAllWrap").hidden = !hasM;
+    $("itemTable").querySelectorAll(".ship-col").forEach((th) => (th.hidden = !hasM));
+    const all = itemRowsAll();
+    if (hasM) {
+      const sum = {}; all.forEach((r) => { if (!r.none) sum[r.ship_to] = (sum[r.ship_to] || 0) + (r.pallets || 0); });
+      $("itemShipSum").innerHTML = ["Everywhere", "California", "Not on item list"].concat(Object.keys(sum).filter((k) => !["Everywhere", "California", "Not on item list"].includes(k)))
+        .filter((k) => sum[k]).map((k) => `<button class="chip" data-ship="${esc(k.toUpperCase())}">${shipPill(k)} <b>${num(sum[k])}</b> ${units()}</button>`).join("");
+      $("itemShipSum").hidden = false;
+    } else $("itemShipSum").hidden = true;
+    let rows = all.filter((i) => (!f || (i.item_number || "").toUpperCase().includes(f) || (i.description || "").toUpperCase().includes(f) ||
+                                         (i.wms_description || "").toUpperCase().includes(f) || (i.category || "").toUpperCase().includes(f)) &&
+                                 (!sf || (i.ship_to || "").toUpperCase() === sf));
     rows = rows.slice().sort((a, b) => {
       const x = a[key] ?? "", y = b[key] ?? "";
       const c = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "en", { numeric: true });
@@ -418,13 +447,13 @@
     });
     const cc = S.features.cycle_counts;
     $("itemTable").querySelector("tbody").innerHTML = rows.length ? rows.slice(0, 1000).map((i) => `<tr>
-        <td>${esc(i.item_number)}</td><td class="wrap">${esc(i.description)}</td><td>${esc(i.category || "")}</td>
-        <td class="r">${num(i.pallets)}</td><td class="r">${num(i.qty)}</td><td class="r">${num(i.bays)}</td>
+        <td>${esc(i.item_number)}</td><td class="wrap">${esc(i.description)}${i.model && i.wms_description && i.wms_description !== i.model ? `<div class="sub">WMS: ${esc(i.wms_description)}</div>` : ""}</td><td>${esc(i.category || "")}</td>
+        ${hasM ? `<td>${shipPill(i.ship_to)}</td>` : ""}<td class="r">${num(i.pallets)}</td><td class="r">${num(i.qty)}</td><td class="r">${num(i.bays)}</td>
         <td>${fmtDate(i.oldest)}</td><td class="r">${num(i.max_age)}</td>
-        <td><button class="btn link" data-item="${esc(i.item_number)}">View ${units()}</button>${cc
+        <td>${i.none ? `<span class="sub">None on hand</span>` : `<button class="btn link" data-item="${esc(i.item_number)}">View ${units()}</button>`}${cc && !i.none
           ? ` <button class="btn link" data-count-item="${esc(i.item_number)}">Count</button>` : ""}</td></tr>`).join("")
-      : `<tr><td class="empty" colspan="9">No items match "${esc(f)}".</td></tr>`;
-    $("itemInfo").textContent = `${num(rows.length)} of ${num(S.dash.items.length)} item numbers`;
+      : `<tr><td class="empty" colspan="${hasM ? 10 : 9}">No items match.</td></tr>`;
+    $("itemInfo").textContent = `${num(rows.length)} of ${num(all.length)} item numbers`;
     S.itemRows = rows;
   }
 
@@ -610,8 +639,11 @@
 
   function exportItems() {
     if (!xlsxReady()) return;
-    const cols = [["item_number", "Item #"], ["description", "Item Description"], ["category", "Category"], ["chassis", "Chassis"], ["pallets", cap(units())], ["qty", "Qty"],
-      ["bays", "Bays"], ["oldest", "Oldest Received"], ["max_age", "Oldest Age (Days)"]];
+    const cols = master().length
+      ? [["item_number", "Item #"], ["description", "Model"], ["wms_description", "WMS Description"], ["category", "Category"], ["ship_to", "Ships To"], ["pallets", cap(units())], ["qty", "Qty"],
+         ["bays", "Bays"], ["oldest", "Oldest Received"]]
+      : [["item_number", "Item #"], ["description", "Item Description"], ["category", "Category"], ["chassis", "Chassis"], ["pallets", cap(units())], ["qty", "Qty"],
+         ["bays", "Bays"], ["oldest", "Oldest Received"], ["max_age", "Oldest Age (Days)"]];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, sheet(cols, S.itemRows || S.dash.items), "Item Summary");
     XLSX.writeFile(wb, `${C.fileBase} Item Summary ${stamp()}.xlsx`);
@@ -729,6 +761,10 @@
 
   // items
   $("itemFilter").addEventListener("input", renderItems);
+  $("itemShip").addEventListener("change", renderItems);
+  $("itemAll").addEventListener("change", renderItems);
+  $("itemShipSum").addEventListener("click", (e) => { const b = e.target.closest("[data-ship]"); if (!b) return;
+    $("itemShip").value = $("itemShip").value === b.dataset.ship ? "" : b.dataset.ship; renderItems(); });
   $("itemExportBtn").onclick = exportItems;
   $("itemTable").querySelectorAll("th[data-sort]").forEach((th) => (th.onclick = () => {
     const k = th.dataset.sort;
