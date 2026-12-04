@@ -486,3 +486,12 @@ tr.inactive td{color:var(--muted)}
 .ph-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);border:0;color:#fff;font-size:44px;width:52px;height:72px;cursor:pointer;border-radius:4px}
 .ph-nav.prev{left:12px}.ph-nav.next{right:12px}
 .ph-dl{position:absolute;bottom:16px;right:16px}
+
+/* item master: where an item may ship */
+.pill.ship{text-transform:none;letter-spacing:0;font-size:13px;white-space:nowrap}
+.pill.ship.ev{background:var(--good-tint);color:var(--good)}
+.pill.ship.ca{background:var(--amber-tint);color:var(--amber)}
+.pill.ship.no{background:#FBE3E6;color:#9E0E26}
+.ship-sum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.ship-sum .chip{display:inline-flex;align-items:center;gap:6px}
+td .sub{font-size:12px;color:var(--muted);margin-top:2px}

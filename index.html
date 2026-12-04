@@ -174,16 +174,22 @@
     <!-- ============ Items ============ -->
     <section class="panel" id="tab-items" hidden>
       <div class="toolbar">
-        <input id="itemFilter" type="search" placeholder="Filter by item # or description">
+        <input id="itemFilter" type="search" placeholder="Filter by item #, model or description">
+        <select id="itemShip" hidden aria-label="Ships to">
+          <option value="">Ships to: all</option><option value="EVERYWHERE">Everywhere</option><option value="CALIFORNIA">California only</option><option value="NOT ON ITEM LIST">Not on item list</option>
+        </select>
+        <label class="inline" id="itemAllWrap" hidden><input type="checkbox" id="itemAll"> Include listed items with none on hand</label>
         <button id="itemPrintBtn" class="btn">Print item barcodes</button>
         <button id="itemExportBtn" class="btn red-outline">Export to Excel</button>
       </div>
       <p id="itemInfo" class="info"></p>
+      <div id="itemShipSum" class="ship-sum" hidden></div>
       <div class="table-wrap"><table id="itemTable">
         <thead><tr>
           <th data-sort="item_number">Item #</th>
           <th data-sort="description">Item Description</th>
           <th data-sort="category">Category</th>
+          <th data-sort="ship_to" class="ship-col" hidden>Ships To</th>
           <th data-sort="pallets" class="r" data-term="Units">Pallets</th>
           <th data-sort="qty" class="r">Qty</th>
           <th data-sort="bays" class="r">Bays</th>

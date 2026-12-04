@@ -9,7 +9,7 @@ Teal `#3CAF96`), the look of the ArcBest dock appointment app. CFMoto users only
 |---|---|
 | Dashboard | Find-anything search, units on hand, latest day in / out, on hand by origin (shipped from), last 14 days, top items |
 | Inventory | Smart search, Serial Number / Arrived / Color / Bill-To Ref always shown, click a row for every field, its history and its tag |
-| Items | Every item number with units, qty, bays |
+| Items | Every item number with model, category and **Ships To** (from CFMoto's master list), units, qty, bays. Filter by Ships To, tap the Everywhere / California only totals, or include listed items with none on hand |
 | Transactions | Loads and units in / out, by shipper / consignee, up to 92 days |
 | History | The life of a unit, including shipped ones: arrived + inbound Bill-To Ref + shipped from, shipped + outbound Bill-To Ref + consignee / dealer. Paste Serial Numbers, Control #s, a Bill-To Ref or a receipt |
 | Cycle Counts | Same as the Nissan / Trane / Franklin apps |
@@ -29,6 +29,13 @@ Teal `#3CAF96`), the look of the ArcBest dock appointment app. CFMoto users only
 
 All labels, the always-shown columns and the tag layout are in Supabase `cust_app_customers.v3` for `CFMOTO`. Change them
 there once we see real CFMoto tags; no redeploy needed.
+
+## Item master (CFMoto master list)
+Supabase `cust_item_master` (customer `CFMOTO`) holds CFMoto's "Master List - Fort Smith": item #, model group (used as
+Category), Ships To (Everywhere / California), model name, crate L x W x H (in) and weight (lb). Items on hand that are
+not on the list show **Not on item list** (usually a mistyped item # at receiving). In inventory rows the `chassis`
+field carries Ships To for customers with an item master (Nissan keeps its chassis). Source: `supabase/sql/04_item_master.sql`.
+To load a new list, replace the CFMOTO rows in `cust_item_master`.
 
 ## Unit history
 `C:\LWHCompanion\UnitHistory\Sync-UnitHistory.ps1` copies CFMoto inbound and outbound events from
@@ -52,4 +59,4 @@ Customer (inventory, history, tags, count results), LWH (also runs cycle counts)
 PINs are exactly 6 digits and unique within the app; there is always at least one admin.
 
 ## Version
-3.1.0 (2026-11-28). Bump `CACHE` in `sw.js` on every release.
+3.3.0 (2026-12-04). Bump `CACHE` in `sw.js` on every release.
