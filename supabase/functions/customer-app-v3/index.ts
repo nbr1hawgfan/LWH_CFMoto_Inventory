@@ -24,6 +24,8 @@
     tag_log      { count, what }
     history      { query }  -> a unit's whole life (in + Bill-To Ref + shipper, out + Bill-To Ref + consignee)
     photos       { query }  -> dock photos (appointment app) for those units/loads, as 1-hour signed URLs
+    orders       open orders with shipped / open qty + on hand, allocated and available by item
+    orders_upload LWH / admin: { file, mode: replace|add, rows } from ArcBest's open-orders sheet
     cc_*         same as v2 (admin acts as LWH)
     users        admin: list users + recent activity
     user_add     admin: { name, pin, role }
@@ -376,6 +378,24 @@ async function handle(action: string, body: any, s: Session) {
       const n = Math.max(0, Math.min(100000, Number(body.count) || 0));
       await log(C, U, `Printed ${n} 4x6 tag${n === 1 ? "" : "s"}` + (body.what ? ` (${text(body.what, 80)})` : ""));
       return { ok: true };
+    }
+
+    /* ---------- open orders / allocation (features.open_orders) ---------- */
+    case "orders":
+      return await rpc("cust3_orders", { p_customer: C });
+
+    case "orders_upload": {
+      if (s.role === "customer") throw new UserError("Only LWH users can upload open orders.", 403);
+      const rows = Array.isArray(body.rows) ? body.rows.slice(0, 20001) : [];
+      if (!rows.length) throw new UserError("The file has no order lines.");
+      const keys = ["arcbest_ref", "load_id", "order_no", "item_number", "qty", "dealer", "address", "city", "state", "zip", "phone", "email", "comments"];
+      // deno-lint-ignore no-explicit-any
+      const clean = rows.map((r: any) => Object.fromEntries(keys.map((k) => [k, text(r?.[k], k === "comments" ? 600 : 160)])));
+      const r = await rpc("cust3_orders_upload", {
+        p_customer: C, p_user: U, p_file: text(body.file, 200), p_mode: body.mode === "add" ? "add" : "replace", p_rows: clean,
+      });
+      await log(C, U, `Uploaded open orders ${text(body.file, 80)}: ${r.lines} lines, ${r.units} units (${r.added} new, ${r.removed} removed)`);
+      return r;
     }
 
     /* ---------- cycle counts (unchanged v2 functions) ---------- */
