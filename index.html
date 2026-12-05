@@ -54,6 +54,7 @@
     <button class="tab" data-tab="inventory" role="tab">Inventory</button>
     <button class="tab" data-tab="items" role="tab">Items</button>
     <button class="tab" data-tab="transactions" role="tab">Transactions</button>
+    <button class="tab" data-tab="orders" role="tab" id="ordersTab" hidden>Open Orders</button>
     <button class="tab" data-tab="counts" role="tab" id="countsTab" hidden>Cycle Counts <span id="countsBadge" class="tab-badge" hidden></span></button>
     <button class="tab" data-tab="history" role="tab" id="historyTab" hidden>History</button>
     <button class="tab" data-tab="tags" role="tab" id="tagsTab" hidden>4x6 Tags</button>
@@ -237,6 +238,32 @@
       <div class="table-wrap"><table id="txTable"><thead></thead><tbody></tbody></table></div>
     </section>
 
+    <!-- ============ Open orders / allocation ============ -->
+    <section class="panel" id="tab-orders" hidden>
+      <section class="totals">
+        <div><span class="num" id="ordOnHand">-</span><span class="lbl">Units on hand</span></div>
+        <div><span class="num" id="ordAlloc">-</span><span class="lbl">Allocated to open orders</span></div>
+        <div><span class="num" id="ordAvail">-</span><span class="lbl">Available to ship or sell</span></div>
+        <div><span class="num" id="ordLoads">-</span><span class="lbl">Open loads</span></div>
+      </section>
+      <p id="ordAsOf" class="info"></p>
+      <div id="ordShort" class="filter-bar warn" hidden></div>
+      <div class="toolbar">
+        <input id="ordQ" type="search" placeholder="Filter: item #, model, Arcbest Ref, Load ID, dealer, state" aria-label="Filter open orders">
+        <button id="ordRefreshBtn" class="btn">Refresh</button>
+        <button id="ordUploadBtn" class="btn primary" hidden>Upload open orders</button>
+        <button id="ordHistBtn" class="btn" hidden>Recent uploads</button>
+        <button id="ordExportBtn" class="btn red-outline">Export to Excel</button>
+      </div>
+      <div class="seg" id="ordSeg">
+        <button class="seg-btn active" data-view="items">Available by item</button>
+        <button class="seg-btn" data-view="orders">Orders</button>
+      </div>
+      <label class="inline" id="ordShippedWrap" hidden><input type="checkbox" id="ordShipped"> Show shipped orders</label>
+      <p id="ordInfo" class="info"></p>
+      <div class="table-wrap"><table id="ordTable"><thead></thead><tbody></tbody></table></div>
+    </section>
+
     <!-- ============ Cycle counts ============ -->
     <section class="panel" id="tab-counts" hidden>
       <div id="ccListView">
@@ -347,6 +374,7 @@
 <script src="users.js"></script>
 <script src="history.js"></script>
 <script src="photos.js"></script>
+<script src="orders.js"></script>
 <!-- LWH-USAGE-START: anonymous app-usage ping (see hub.logisticswarehouse.net/usage/) -->
 <script>
 (function () {

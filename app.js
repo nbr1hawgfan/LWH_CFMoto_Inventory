@@ -133,6 +133,7 @@
     $("countsTab").hidden = !S.features.cycle_counts;
     $("tagsTab").hidden = !S.features.tags;
     $("historyTab").hidden = !S.features.unit_history;
+    $("ordersTab").hidden = !S.features.open_orders;
     $("usersTab").hidden = S.role !== "admin";
     applyTerms();
     busy(true, "Loading inventory");
@@ -140,7 +141,7 @@
       await loadDashboard();
       if (S.features.cycle_counts && window.Counts) window.Counts.summary();
       const hashTab = (location.hash || "").replace("#", "");
-      showTab(["inventory", "items", "transactions", "counts", "history", "tags", "users"].includes(hashTab) ? hashTab : "dashboard");
+      showTab(["inventory", "items", "transactions", "orders", "counts", "history", "tags", "users"].includes(hashTab) ? hashTab : "dashboard");
     } catch (e) { fail(e); }
     finally { busy(false); }
   }
@@ -684,16 +685,18 @@
     if (name === "counts" && !S.features.cycle_counts) name = "dashboard";
     if (name === "tags" && !S.features.tags) name = "dashboard";
     if (name === "history" && !S.features.unit_history) name = "dashboard";
+    if (name === "orders" && !S.features.open_orders) name = "dashboard";
     if (name === "users" && S.role !== "admin") name = "dashboard";
     S.tab = name;
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-    ["dashboard", "inventory", "items", "transactions", "counts", "history", "tags", "users"].forEach((t) => ($("tab-" + t).hidden = t !== name));
+    ["dashboard", "inventory", "items", "transactions", "orders", "counts", "history", "tags", "users"].forEach((t) => ($("tab-" + t).hidden = t !== name));
     try { history.replaceState(null, "", name === "dashboard" ? location.pathname : "#" + name); } catch { /* ignore */ }
     if (name === "inventory" && !S.lastSearch) search(1);
     if (name === "transactions" && !S.tx) loadTx(false);
     if (name === "counts" && window.Counts) window.Counts.show();
     if (name === "tags" && window.Tags) window.Tags.show();
     if (name === "history" && window.UnitHistory) window.UnitHistory.show();
+    if (name === "orders" && window.Orders) window.Orders.show();
     if (name === "users" && window.Users) window.Users.show();
     window.scrollTo(0, 0);
   }

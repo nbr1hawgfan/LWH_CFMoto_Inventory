@@ -11,6 +11,7 @@ Teal `#3CAF96`), the look of the ArcBest dock appointment app. CFMoto users only
 | Inventory | Smart search, Serial Number / Arrived / Color / Bill-To Ref always shown, click a row for every field, its history and its tag |
 | Items | Every item number with model, category and **Ships To** (from CFMoto's master list), units, qty, bays. Filter by Ships To, tap the Everywhere / California only totals, or include listed items with none on hand |
 | Transactions | Loads and units in / out, by shipper / consignee, up to 92 days |
+| Open Orders | ArcBest's open-orders sheet netted against inventory: On hand, Allocated, **Available** by item, and every order line with Open / Loading / Shipped. LWH users upload the sheet |
 | History | The life of a unit, including shipped ones: arrived + inbound Bill-To Ref + shipped from, shipped + outbound Bill-To Ref + consignee / dealer. Paste Serial Numbers, Control #s, a Bill-To Ref or a receipt |
 | Cycle Counts | Same as the Nissan / Trane / Franklin apps |
 | 4x6 Tags | One 4x6 label per unit, Serial Number as the large barcode |
@@ -37,6 +38,17 @@ not on the list show **Not on item list** (usually a mistyped item # at receivin
 field carries Ships To for customers with an item master (Nissan keeps its chassis). Source: `supabase/sql/04_item_master.sql`.
 To load a new list, replace the CFMOTO rows in `cust_item_master`.
 
+## Open orders (allocation)
+The WMS has no allocation, so ArcBest's **Orders Submitted Rolling - FS** sheet (Arcbest Ref, Load ID, OrderNo, Customer,
+address, ABFComments, Product Short Code, Qty) is uploaded on the Open Orders tab (LWH and admin users).
+- **Replace** (default): the file is the full rolling list; lines not in it are dropped. **Add**: a file with only new orders.
+- **Allocated** = ordered qty not yet shipped. Outbound units whose Bill-To Ref is the Arcbest Ref (`801329925`, `801329925-1` ...)
+  or the Load ID come off their ref + item as they are scanned out (fast-synced `transaction_history`, plus `cust_unit_events`).
+  Once the outbound load for the ref is **Completed** in `load_details`, the whole order is closed.
+- **Available** = on hand - allocated. Negative means short. Product Short Code = CFMoto item # (California items have their own codes).
+- Source: `supabase/sql/05_open_orders.sql` (`cust_open_orders`, `cust_order_uploads`, `cust3_orders`, `cust3_orders_upload`),
+  edge function actions `orders` and `orders_upload`, front end `orders.js`. Turned on with `features.open_orders`.
+
 ## Unit history
 `C:\LWHCompanion\UnitHistory\Sync-UnitHistory.ps1` copies CFMoto inbound and outbound events from
 `vWeb_WHSE_Transactions` (with each event's Bill-To Ref and the load's shipper / consignee / carrier) into Supabase
@@ -59,4 +71,4 @@ Customer (inventory, history, tags, count results), LWH (also runs cycle counts)
 PINs are exactly 6 digits and unique within the app; there is always at least one admin.
 
 ## Version
-3.3.0 (2026-12-04). Bump `CACHE` in `sw.js` on every release.
+3.4.0 (2026-12-05): Open Orders tab. Bump `CACHE` in `sw.js` on every release.
