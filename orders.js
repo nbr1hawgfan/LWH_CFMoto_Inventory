@@ -32,6 +32,7 @@
     $("ordAlloc").textContent = num(alloc);
     $("ordAvail").textContent = num(onHand - alloc);
     $("ordLoads").textContent = num(new Set(open.map((l) => l.arcbest_ref)).size);
+    $("ordOpen").textContent = num(open.reduce((s, l) => s + Number(l.open_qty || 0), 0));
     const up = r.uploads[0];
     $("ordAsOf").textContent = (up ? `Orders from ${up.file_name || "upload"}, ${fmtStamp(up.uploaded_at)} by ${up.uploaded_by}. ` : "No open orders uploaded yet. ")
       + (r.as_of ? `Inventory and shipments as of ${fmtStamp(r.as_of)}.` : "");
@@ -57,6 +58,11 @@
         <td class="r">${num(i.on_hand)}</td><td class="r">${Number(i.allocated) ? num(i.allocated) : '<span class="sub">0</span>'}</td>
         <td class="r"><span class="avail ${cls}">${num(av)}</span></td><td class="r">${Number(i.loads) ? num(i.loads) : ""}</td></tr>`;
     }).join("") : `<tr><td class="empty" colspan="7">Nothing matches.</td></tr>`;
+    const t = (k) => rows.reduce((s, i) => s + Number(i[k] || 0), 0), tav = t("on_hand") - t("allocated");
+    const openLoads = new Set(O.r.lines.filter((l) => l.open_qty > 0 && rows.some((i) => i.item_number === l.item_number)).map((l) => l.arcbest_ref)).size;
+    $("ordTable").querySelector("tfoot").innerHTML = rows.length ? `<tr><td colspan="3"><b>Total${f ? " (filtered)" : ""}</b></td>
+      <td class="r"><b>${num(t("on_hand"))}</b></td><td class="r"><b>${num(t("allocated"))}</b></td>
+      <td class="r"><span class="avail ${tav < 0 ? "neg" : ""}">${num(tav)}</span></td><td class="r"><b>${num(openLoads)}</b></td></tr>` : "";
     $("ordInfo").textContent = "Available = on hand minus allocated. Select an item with allocations to see its orders.";
   }
 
@@ -76,6 +82,9 @@
         <td>${esc(l.model || "")}</td><td class="r">${num(l.qty)}</td><td class="r">${Number(l.shipped) ? num(l.shipped) : ""}</td>
         <td class="r"><b>${Number(l.open_qty) ? num(l.open_qty) : ""}</b></td></tr>`).join("")
       : `<tr><td class="empty" colspan="11">${O.r.lines.length ? "Nothing matches." : "No open orders yet."}</td></tr>`;
+    const t = (k) => rows.reduce((s, l) => s + Number(l[k] || 0), 0);
+    $("ordTable").querySelector("tfoot").innerHTML = rows.length ? `<tr><td colspan="8"><b>Total: ${plural(rows.length, "line")} on ${plural(new Set(rows.map((l) => l.arcbest_ref)).size, "load")}</b></td>
+      <td class="r"><b>${num(t("qty"))}</b></td><td class="r"><b>${num(t("shipped"))}</b></td><td class="r"><b>${num(t("open_qty"))}</b></td></tr>` : "";
     const loads = new Set(rows.map((l) => l.arcbest_ref)).size;
     $("ordInfo").textContent = `${plural(rows.length, "order line")} on ${plural(loads, "load")}. Open orders come off Allocated as they are scanned out under their Arcbest Ref or Load ID.`;
   }

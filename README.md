@@ -71,4 +71,4 @@ Customer (inventory, history, tags, count results), LWH (also runs cycle counts)
 PINs are exactly 6 digits and unique within the app; there is always at least one admin.
 
 ## Version
-3.4.0 (2026-12-05): Open Orders tab. Bump `CACHE` in `sw.js` on every release.
+3.4.1 (2026-12-05): Open Orders tab, with totals. Bump `CACHE` in `sw.js` on every release.

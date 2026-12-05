@@ -240,10 +240,11 @@
 
     <!-- ============ Open orders / allocation ============ -->
     <section class="panel" id="tab-orders" hidden>
-      <section class="totals">
+      <section class="totals ord-totals">
         <div><span class="num" id="ordOnHand">-</span><span class="lbl">Units on hand</span></div>
         <div><span class="num" id="ordAlloc">-</span><span class="lbl">Allocated to open orders</span></div>
         <div><span class="num" id="ordAvail">-</span><span class="lbl">Available to ship or sell</span></div>
+        <div><span class="num" id="ordOpen">-</span><span class="lbl">Open orders (units)</span></div>
         <div><span class="num" id="ordLoads">-</span><span class="lbl">Open loads</span></div>
       </section>
       <p id="ordAsOf" class="info"></p>
@@ -261,7 +262,7 @@
       </div>
       <label class="inline" id="ordShippedWrap" hidden><input type="checkbox" id="ordShipped"> Show shipped orders</label>
       <p id="ordInfo" class="info"></p>
-      <div class="table-wrap"><table id="ordTable"><thead></thead><tbody></tbody></table></div>
+      <div class="table-wrap"><table id="ordTable"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
     </section>
 
     <!-- ============ Cycle counts ============ -->
