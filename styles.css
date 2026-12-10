@@ -1,7 +1,6 @@
-/* LWH customer app look, ArcBest colors (same as the ArcBest dock appointment app):
-   Deep Blue #0D2E4A band, Teal #3CAF96 accent rule, black block, squared 4px corners, Inter + Oswald.
-   The variable names stay --red/--red-dark/--red-tint so the shared app code and counts screens need no changes:
-   here "--red" IS the ArcBest Deep Blue. */
+/* LWH Logistics look (red band, black block, black rule; squared 4px corners, Inter + Oswald), the same family as the
+   customer portal and Warehouse Toolkit. CFMoto moved off the ArcBest blue/teal on 2026-12-09 so people can tell it apart
+   from the ArcBest dock appointment app at a glance. Shared code uses --red / --teal; here --teal is the accent (black). */
 @font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(assets/fonts/inter-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(assets/fonts/inter-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(assets/fonts/inter-latin-600-normal.woff2) format("woff2")}
@@ -10,8 +9,8 @@
 @font-face{font-family:"Oswald";font-weight:600;font-display:swap;src:url(assets/fonts/oswald-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Oswald";font-weight:700;font-display:swap;src:url(assets/fonts/oswald-latin-700-normal.woff2) format("woff2")}
 :root{
-  --red:#0D2E4A; --red-dark:#081E31; --red-tint:#E7EEF4;
-  --teal:#3CAF96; --teal-dark:#2A8A75; --teal-tint:#E6F5F1;
+  --red:#C41230; --red-dark:#8E0C22; --red-tint:#FBEAED;
+  --teal:#1A1A1A; --teal-dark:#000000; --teal-tint:#FBEAED;
   --black:#1A1A1A; --ink:#2B2B2B; --muted:#5E5E5E;
   --line:#D9D9D9; --wash:#F4F4F4; --white:#FFFFFF;
   --good:#1E6B3A; --good-tint:#E7F3EB; --amber:#8A5A00; --amber-tint:#FFF4DC;
@@ -24,12 +23,12 @@ body{font-family:var(--font);font-size:18px;line-height:1.45;color:var(--ink);ba
   padding-bottom:env(safe-area-inset-bottom)}
 [hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 h1,h2,h3,.num{font-family:var(--cond)}
 code{background:var(--wash);border:1px solid var(--line);border-radius:3px;padding:0 5px;font-size:.9em}
 
 /* ---------- masthead: red with a black block, black rule underneath ---------- */
-.masthead{display:flex;color:var(--white);border-bottom:5px solid var(--teal);
+.masthead{display:flex;color:var(--white);border-bottom:5px solid var(--black);
   background:linear-gradient(100deg,var(--red) 0,var(--red) calc(100% - 420px),var(--black) calc(100% - 420px));
   padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:5}
 .mast-red{flex:1;display:flex;align-items:center;gap:16px;padding:14px 28px;min-width:0}
@@ -37,13 +36,13 @@ code{background:var(--wash);border:1px solid var(--line);border-radius:3px;paddi
 .mast-black{width:420px;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:18px;
   padding:10px 24px 10px 64px;font-size:16px;color:#E6E6E6}
 .masthead h1{margin:0;font-size:28px;font-weight:700;line-height:1.1;letter-spacing:.2px}
-.as-of{margin:2px 0 0;font-size:15px;color:#C9D8E6}
-.mast-acct{display:inline-block;margin-left:10px;padding:1px 8px;border:1px solid var(--teal);color:var(--teal);font-family:var(--cond);font-size:14px;letter-spacing:.8px;text-transform:uppercase;vertical-align:4px;border-radius:3px}
+.as-of{margin:2px 0 0;font-size:15px;color:#F6D5DB}
+.mast-acct{display:inline-block;margin-left:10px;padding:1px 8px;border:1px solid rgba(255,255,255,.75);color:var(--white);font-family:var(--cond);font-size:14px;letter-spacing:.8px;text-transform:uppercase;vertical-align:4px;border-radius:3px}
 .wx{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;font-size:15px;text-align:right}
 .wx-time{font-family:var(--cond);font-weight:700;font-size:20px;color:var(--white)}
 .wx-day{color:#BDBDBD;font-size:14px}
 .who{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.role-tag{margin-left:8px;background:var(--teal);color:var(--white);font-size:12px;font-weight:700;padding:1px 6px;border-radius:3px;letter-spacing:.5px}
+.role-tag{margin-left:8px;background:var(--red);color:var(--white);font-size:12px;font-weight:700;padding:1px 6px;border-radius:3px;letter-spacing:.5px}
 .badge{width:46px;height:46px;border-radius:50%;background:var(--white);color:var(--red);flex:none;
   display:flex;align-items:center;justify-content:center;font-family:var(--cond);font-weight:700;font-size:17px}
 .badge.big{width:64px;height:64px;font-size:22px;border:4px solid var(--black)}
@@ -55,7 +54,7 @@ code{background:var(--wash);border:1px solid var(--line);border-radius:3px;paddi
 .tab{background:none;border:0;border-bottom:4px solid transparent;padding:14px 16px 10px;cursor:pointer;
   font-family:var(--cond);font-weight:700;font-size:19px;color:var(--muted);white-space:nowrap}
 .tab:hover{color:var(--black)}
-.tab.active{color:var(--black);border-bottom-color:var(--teal)}
+.tab.active{color:var(--black);border-bottom-color:var(--red)}
 .tab-badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:4px;border-radius:11px;background:var(--red);
   color:var(--white);font-size:14px;line-height:22px;text-align:center;vertical-align:2px}
 
@@ -63,7 +62,7 @@ code{background:var(--wash);border:1px solid var(--line);border-radius:3px;paddi
 .login{min-height:100vh;display:grid;place-items:center;padding:24px;
   background:linear-gradient(180deg,var(--red) 0,var(--red) 38%,var(--teal) 38%,var(--teal) calc(38% + 6px),var(--wash) calc(38% + 6px))}
 .login-card{background:var(--white);width:100%;max-width:400px;padding:30px 28px;border-radius:4px;
-  border-top:6px solid var(--teal);box-shadow:0 10px 28px rgba(0,0,0,.18)}
+  border-top:6px solid var(--red);box-shadow:0 10px 28px rgba(0,0,0,.18)}
 .login-card h1{font-size:30px;margin:14px 0 2px;line-height:1.15;color:var(--black)}
 .login-card label{display:block;font-weight:600;margin:22px 0 6px}
 .login-card input{width:100%;font-size:30px;letter-spacing:10px;text-align:center;padding:12px;border:2px solid var(--black);border-radius:4px}
@@ -514,3 +513,26 @@ td .sub{font-size:12px;color:var(--muted);margin-top:2px}
 #ordTable tfoot td{border-top:2px solid currentColor;background:var(--wash)}
 .ord-totals{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media (max-width:1100px){.ord-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Delivery numbers an item is allocated to (Open Orders, Items view) */
+td.del-cell{white-space:normal;min-width:320px}
+.del-chip{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;margin:2px 6px 2px 0;padding:3px 9px;border:1px solid var(--line);
+  border-left:4px solid var(--red);border-radius:4px;background:var(--white);cursor:pointer;line-height:1.2;text-align:left}
+.del-chip b{font-size:15px;font-variant-numeric:tabular-nums}
+.del-chip span{font-size:12px;color:var(--muted)}
+.del-chip:hover{border-color:var(--black);border-left-color:var(--red)}
+
+/* Wide screens: use the whole width and keep each table on screen (it scrolls inside, header stays put).
+   Desktop only: phones and tablets under 1100px keep the layout they have today. */
+@media (min-width:1101px){
+  .page{max-width:none;padding:16px 24px 6px}
+  .table-wrap{max-height:max(340px,calc(100vh - 330px))}
+  th,td{padding:7px 10px}
+  .totals{margin-bottom:14px}
+  .totals>div{padding:10px 16px}
+  .num{font-size:28px}
+  .info{margin:8px 0 6px}
+  .cards{gap:14px}
+  .card.wide{grid-column:1 / -1}
+  .modal.wide .modal-card{max-width:min(1400px,94vw)}
+}

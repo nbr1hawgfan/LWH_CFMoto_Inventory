@@ -13,6 +13,13 @@
   const shipPill = (s) => !s ? "" : `<span class="pill ship ${s === "Everywhere" ? "ev" : s === "Not on item list" ? "no" : "ca"}">${esc(s === "Everywhere" || s === "Not on item list" ? s : s + " only")}</span>`;
   const statusPill = (s) => `<span class="pill ord-${esc(s.toLowerCase())}">${esc(s)}</span>`;
   const clean = (v) => String(v ?? "").replace(/_x000D_/gi, "").replace(/\r/g, "").trim();
+  /* Delivery # = ArcBest's 801 ref (or a Delivery # column, if their sheet ever carries one). The pickup time comes from the
+     outbound booking for that ref in the dock appointment app. */
+  const delNo = (x) => x.delivery_no || x.ref || x.arcbest_ref || "";
+  const apptTxt = (v) => v ? fmtStamp(v) : "";
+  const delChips = (ds) => (ds || []).map((d) => `<button type="button" class="del-chip" data-ref="${esc(d.ref)}"
+      title="${esc([d.dealer, d.state].filter(Boolean).join(", "))}${d.load_id ? " · Load " + esc(d.load_id) : ""} · ${num(d.open)} open${d.appt_at ? " · pickup " + esc(apptTxt(d.appt_at)) : " · no pickup booked"}">
+      <b>${esc(delNo(d))}</b><span>${num(d.open)}${d.appt_at ? " · " + esc(apptTxt(d.appt_at)) : ""}</span></button>`).join("");
 
   /* ---------- load + render ---------- */
   async function load() {
@@ -47,43 +54,47 @@
 
   function renderItems() {
     const f = $("ordQ").value.trim().toUpperCase();
-    const rows = O.r.items.filter((i) => f ? [i.item_number, i.model, i.model_group, i.ship_to].some((v) => String(v || "").toUpperCase().includes(f))
+    const rows = O.r.items.filter((i) => f ? [i.item_number, i.model, i.model_group, i.ship_to, ...(i.deliveries || []).flatMap((d) => [d.ref, d.delivery_no, d.load_id, d.dealer])]
+        .some((v) => String(v || "").toUpperCase().includes(f))
       : Number(i.on_hand) || Number(i.allocated));   // listed items with none on hand and none ordered show only when filtered
     $("ordTable").querySelector("thead").innerHTML = `<tr><th>Item #</th><th>Model</th><th>Ships To</th><th class="r">On Hand</th>
-      <th class="r">Allocated</th><th class="r">Available</th><th class="r">Open Loads</th></tr>`;
+      <th class="r">Allocated</th><th class="r">Available</th><th class="r">Open Loads</th><th>Allocated To (Delivery # · open · pickup)</th></tr>`;
     $("ordTable").querySelector("tbody").innerHTML = rows.length ? rows.map((i) => {
       const av = Number(i.available), cls = av < 0 ? "neg" : av === 0 && Number(i.on_hand) ? "zero" : "";
       return `<tr class="${Number(i.allocated) ? "clickable" : ""}" data-item="${esc(i.item_number)}" tabindex="0">
         <td>${esc(i.item_number)}</td><td>${esc(i.model || "")}</td><td>${shipPill(i.ship_to)}</td>
         <td class="r">${num(i.on_hand)}</td><td class="r">${Number(i.allocated) ? num(i.allocated) : '<span class="sub">0</span>'}</td>
-        <td class="r"><span class="avail ${cls}">${num(av)}</span></td><td class="r">${Number(i.loads) ? num(i.loads) : ""}</td></tr>`;
-    }).join("") : `<tr><td class="empty" colspan="7">Nothing matches.</td></tr>`;
+        <td class="r"><span class="avail ${cls}">${num(av)}</span></td><td class="r">${Number(i.loads) ? num(i.loads) : ""}</td><td class="del-cell">${delChips(i.deliveries)}</td></tr>`;
+    }).join("") : `<tr><td class="empty" colspan="8">Nothing matches.</td></tr>`;
     const t = (k) => rows.reduce((s, i) => s + Number(i[k] || 0), 0), tav = t("on_hand") - t("allocated");
     const openLoads = new Set(O.r.lines.filter((l) => l.open_qty > 0 && rows.some((i) => i.item_number === l.item_number)).map((l) => l.arcbest_ref)).size;
     $("ordTable").querySelector("tfoot").innerHTML = rows.length ? `<tr><td colspan="3"><b>Total${f ? " (filtered)" : ""}</b></td>
       <td class="r"><b>${num(t("on_hand"))}</b></td><td class="r"><b>${num(t("allocated"))}</b></td>
-      <td class="r"><span class="avail ${tav < 0 ? "neg" : ""}">${num(tav)}</span></td><td class="r"><b>${num(openLoads)}</b></td></tr>` : "";
-    $("ordInfo").textContent = "Available = on hand minus allocated. Select an item with allocations to see its orders.";
+      <td class="r"><span class="avail ${tav < 0 ? "neg" : ""}">${num(tav)}</span></td><td class="r"><b>${num(openLoads)}</b></td><td></td></tr>` : "";
+    $("ordInfo").textContent = "Available = on hand minus allocated. Select an item to see its orders, or a delivery # to see that load. Pickup times come from the dock appointment bookings.";
   }
 
   function orderRows() {
     const f = $("ordQ").value.trim().toUpperCase();
     return O.r.lines.filter((l) => (O.showShipped || l.status !== "Shipped") &&
-      (!f || [l.arcbest_ref, l.load_id, l.order_no, l.dealer, l.city, l.state, l.item_number, l.model, l.status].some((v) => String(v || "").toUpperCase().includes(f))));
+      (!f || [l.arcbest_ref, l.delivery_no, l.load_id, l.order_no, l.dealer, l.city, l.state, l.item_number, l.model, l.status].some((v) => String(v || "").toUpperCase().includes(f))));
   }
 
   function renderOrders() {
     const rows = orderRows();
-    $("ordTable").querySelector("thead").innerHTML = `<tr><th>Status</th><th>Arcbest Ref</th><th>Load ID</th><th>Order #</th><th>Dealer</th>
+    const hasDel = O.r.lines.some((l) => l.delivery_no && l.delivery_no !== l.arcbest_ref);   // only if ArcBest sends a separate Delivery # column
+    $("ordTable").querySelector("thead").innerHTML = `<tr><th>Status</th>${hasDel ? "<th>Delivery #</th>" : ""}<th>${hasDel ? "Arcbest Ref" : "Delivery # (Arcbest Ref)"}</th><th>Load ID</th><th>Pickup Appt</th><th>Order #</th><th>Dealer</th>
       <th>City, State</th><th>Item #</th><th>Model</th><th class="r">Qty</th><th class="r">Shipped</th><th class="r">Open</th></tr>`;
+    const cols = hasDel ? 13 : 12;
     $("ordTable").querySelector("tbody").innerHTML = rows.length ? rows.map((l) => `<tr class="clickable" data-i="${O.r.lines.indexOf(l)}" tabindex="0">
-        <td>${statusPill(l.status)}</td><td>${esc(l.arcbest_ref)}</td><td>${esc(l.load_id)}</td><td>${esc(l.order_no)}</td><td>${esc(l.dealer)}</td>
+        <td>${statusPill(l.status)}</td>${hasDel ? `<td><b>${esc(l.delivery_no)}</b></td>` : ""}<td>${hasDel ? esc(l.arcbest_ref) : `<b>${esc(l.arcbest_ref)}</b>`}</td><td>${esc(l.load_id)}</td>
+        <td>${l.appt_at ? esc(apptTxt(l.appt_at)) : l.status === "Shipped" ? "" : '<span class="sub">Not booked</span>'}</td><td>${esc(l.order_no)}</td><td>${esc(l.dealer)}</td>
         <td>${esc([l.city, l.state].filter(Boolean).join(", "))}</td><td>${esc(l.item_number)}${l.ship_to === "Not on item list" ? " " + shipPill(l.ship_to) : ""}</td>
         <td>${esc(l.model || "")}</td><td class="r">${num(l.qty)}</td><td class="r">${Number(l.shipped) ? num(l.shipped) : ""}</td>
         <td class="r"><b>${Number(l.open_qty) ? num(l.open_qty) : ""}</b></td></tr>`).join("")
-      : `<tr><td class="empty" colspan="11">${O.r.lines.length ? "Nothing matches." : "No open orders yet."}</td></tr>`;
+      : `<tr><td class="empty" colspan="${cols}">${O.r.lines.length ? "Nothing matches." : "No open orders yet."}</td></tr>`;
     const t = (k) => rows.reduce((s, l) => s + Number(l[k] || 0), 0);
-    $("ordTable").querySelector("tfoot").innerHTML = rows.length ? `<tr><td colspan="8"><b>Total: ${plural(rows.length, "line")} on ${plural(new Set(rows.map((l) => l.arcbest_ref)).size, "load")}</b></td>
+    $("ordTable").querySelector("tfoot").innerHTML = rows.length ? `<tr><td colspan="${cols - 3}"><b>Total: ${plural(rows.length, "line")} on ${plural(new Set(rows.map((l) => l.arcbest_ref)).size, "load")}</b></td>
       <td class="r"><b>${num(t("qty"))}</b></td><td class="r"><b>${num(t("shipped"))}</b></td><td class="r"><b>${num(t("open_qty"))}</b></td></tr>` : "";
     const loads = new Set(rows.map((l) => l.arcbest_ref)).size;
     $("ordInfo").textContent = `${plural(rows.length, "order line")} on ${plural(loads, "load")}. Open orders come off Allocated as they are scanned out under their Arcbest Ref or Load ID.`;
@@ -95,11 +106,13 @@
     openModal(`${l.dealer || "Order"} · ${l.arcbest_ref}`, `
       <dl class="detail">
         <dt>Status</dt><dd>${statusPill(l.status)}${l.ship_date ? ` ${esc(fmtDate(l.ship_date))}` : ""}</dd>
-        <dt>Arcbest Ref</dt><dd>${esc(l.arcbest_ref)}</dd><dt>Load ID</dt><dd>${esc(l.load_id || "-")}</dd>
+        ${l.delivery_no && l.delivery_no !== l.arcbest_ref ? `<dt>Delivery #</dt><dd>${esc(l.delivery_no)}</dd>` : ""}
+        <dt>${l.delivery_no && l.delivery_no !== l.arcbest_ref ? "Arcbest Ref" : "Delivery # (Arcbest Ref)"}</dt><dd>${esc(l.arcbest_ref)}</dd><dt>Load ID</dt><dd>${esc(l.load_id || "-")}</dd>
+        <dt>Pickup appointment</dt><dd>${l.appt_at ? `${esc(apptTxt(l.appt_at))} <span class="sub">(${esc(String(l.appt_status || "").replace("_", " ").toLowerCase())})</span>` : "Not booked yet"}</dd>
         <dt>Order #</dt><dd>${esc(l.order_no || "-")}</dd>
-        <dt>Item</dt><dd>${esc(l.item_number)} ${shipPill(l.ship_to)}<br><span class="sub">${esc(l.model || "")}</span></dd>
+        <dt>Item</dt><dd>${esc(l.item_number)} ${shipPill(l.ship_to)}<br><span class="sub">${esc(l.model || "")}</span>${l.unit_desc && l.unit_desc !== l.model ? `<br><span class="sub">ArcBest: ${esc(l.unit_desc)}</span>` : ""}</dd>
         <dt>Qty / shipped / open</dt><dd>${num(l.qty)} / ${num(l.shipped)} / <b>${num(l.open_qty)}</b></dd>
-        <dt>Dealer</dt><dd>${esc(l.dealer)}<br>${esc(l.address)}<br>${esc([l.city, l.state].filter(Boolean).join(", "))} ${esc(l.zip)}</dd>
+        <dt>Dealer</dt><dd>${esc(l.dealer)}<br>${esc(l.address)}<br>${esc([l.city, l.state].filter(Boolean).join(", "))} ${esc(l.zip)}${l.ship_zip && l.ship_zip !== l.zip ? `<br><span class="sub">Shipping zip ${esc(l.ship_zip)}</span>` : ""}</dd>
         <dt>Phone</dt><dd>${esc(l.phone || "-")}</dd><dt>Email</dt><dd>${esc(l.email || "-")}</dd>
         <dt>Receiving hours</dt><dd>${hours || "-"}</dd>
         <dt>On the list since</dt><dd>${esc(fmtStamp(l.first_seen))}</dd>
@@ -111,7 +124,9 @@
     arcbestref: "arcbest_ref", loadid: "load_id", orderno: "order_no", ordernumber: "order_no", customer: "dealer",
     address: "address", city: "city", state: "state", zipcode: "zip", zip: "zip", phone: "phone", email: "email",
     abfcomments: "comments", comments: "comments", productshortcode: "item_number", item: "item_number", qty: "qty", quantity: "qty",
+    unitdesc: "unit_desc", unitdescription: "unit_desc", shippingzip: "ship_zip", shipzip: "ship_zip",
   };
+  const colFor = (h) => COLS[norm(h)] || (/deliver/.test(norm(h)) ? "delivery_no" : null);   // "Delivery #", "Delivery Number", "ABF Delivery No" ...
   const norm = (h) => String(h ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
   function parse(buf) {
@@ -120,7 +135,7 @@
       const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: "" });
       const hi = aoa.slice(0, 15).findIndex((row) => row.some((c) => norm(c) === "arcbestref") && row.some((c) => norm(c) === "productshortcode"));
       if (hi < 0) continue;
-      const map = aoa[hi].map((h) => COLS[norm(h)] || null);
+      const map = aoa[hi].map(colFor);
       const rows = [], bad = [];
       aoa.slice(hi + 1).forEach((row, n) => {
         const o = {};
@@ -130,6 +145,8 @@
         if (!o.arcbest_ref || !o.item_number || !(q > 0) || !Number.isFinite(q)) { bad.push(hi + n + 2); return; }
         o.arcbest_ref = o.arcbest_ref.replace(/\.0+$/, "").toUpperCase();
         o.item_number = o.item_number.toUpperCase(); o.load_id = (o.load_id || "").toUpperCase(); o.qty = String(q);
+        if (o.delivery_no) o.delivery_no = o.delivery_no.replace(/\.0+$/, "").toUpperCase();
+        if (o.unit_desc) o.unit_desc = o.unit_desc.replace(/\s+/g, " ");
         if (o.comments === "0") o.comments = "";
         rows.push(o);
       });
@@ -210,10 +227,12 @@
       return ws;
     };
     XLSX.utils.book_append_sheet(wb, aoa([["item_number", "Item #"], ["model", "Model"], ["ship_to", "Ships To"], ["on_hand", "On Hand", "n"],
-      ["allocated", "Allocated", "n"], ["available", "Available", "n"], ["loads", "Open Loads", "n"]], O.r.items), "Available");
-    XLSX.utils.book_append_sheet(wb, aoa([["status", "Status"], ["arcbest_ref", "Arcbest Ref"], ["load_id", "Load ID"], ["order_no", "Order #"],
+      ["allocated", "Allocated", "n"], ["available", "Available", "n"], ["loads", "Open Loads", "n"], ["dels", "Allocated To (Delivery #)"]],
+      O.r.items.map((i) => ({ ...i, dels: (i.deliveries || []).map((d) => `${delNo(d)} (${d.open}${d.appt_at ? ", pickup " + apptTxt(d.appt_at) : ""})`).join("; ") }))), "Available");
+    XLSX.utils.book_append_sheet(wb, aoa([["status", "Status"], ["delivery_no", "Delivery #"], ["arcbest_ref", "Arcbest Ref"], ["load_id", "Load ID"], ["appt", "Pickup Appt"], ["order_no", "Order #"],
       ["dealer", "Dealer"], ["city", "City"], ["state", "State"], ["item_number", "Item #"], ["model", "Model"], ["ship_to", "Ships To"],
-      ["qty", "Qty", "n"], ["shipped", "Shipped", "n"], ["open_qty", "Open", "n"], ["ship_date", "Ship Date", "d"]], O.r.lines), "Orders");
+      ["qty", "Qty", "n"], ["shipped", "Shipped", "n"], ["open_qty", "Open", "n"], ["ship_date", "Ship Date", "d"]],
+      O.r.lines.map((l) => ({ ...l, delivery_no: l.delivery_no || l.arcbest_ref, appt: apptTxt(l.appt_at) }))), "Orders");
     XLSX.writeFile(wb, `${A.cfg.fileBase} Open Orders ${A.stamp()}.xlsx`);
   }
 
@@ -226,6 +245,10 @@
   $("ordUploadBtn").onclick = pickFile;
   $("ordHistBtn").onclick = uploads;
   $("ordExportBtn").onclick = exportXlsx;
+  $("ordTable").addEventListener("click", (e) => {
+    const c = e.target.closest(".del-chip"); if (!c) return;
+    e.stopPropagation(); O.view = "orders"; $("ordQ").value = c.dataset.ref; render();
+  }, true);
   const pick = (tr) => {
     if (!tr || !O.r) return;
     if (tr.dataset.i !== undefined) return showLine(O.r.lines[+tr.dataset.i]);

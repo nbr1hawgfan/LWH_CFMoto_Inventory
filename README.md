@@ -1,8 +1,10 @@
 # CFMoto Inventory (LWH / ArcBest) - customer app v3
 
 PIN-protected inventory PWA for CFMoto units at Logistics Warehouse, 8501 State Hwy 45 (WHSE30), bill-to ArcBest.
-Same template as the Nissan app (`LWH_Nissan_Inventory`): LWH branding in ArcBest colors (Deep Blue `#0D2E4A`,
-Teal `#3CAF96`), the look of the ArcBest dock appointment app. CFMoto users only ever see CFMoto data.
+Same template as the Nissan app (`LWH_Nissan_Inventory`). Since 3.5.0 it uses the LWH Logistics look (red `#C41230` band,
+black block and rules, like the customer portal), not the ArcBest blue/teal, so people can tell it apart from the ArcBest
+dock appointment app. CFMoto users only ever see CFMoto data. On screens wider than 1100px the pages use the full width
+and tables scroll inside the screen; phones keep the same layout.
 
 ## Tabs
 | Tab | What it does |
@@ -45,6 +47,11 @@ address, ABFComments, Product Short Code, Qty) is uploaded on the Open Orders ta
 - **Allocated** = ordered qty not yet shipped. Outbound units whose Bill-To Ref is the Arcbest Ref (`801329925`, `801329925-1` ...)
   or the Load ID come off their ref + item as they are scanned out (fast-synced `transaction_history`, plus `cust_unit_events`).
   Once the outbound load for the ref is **Completed** in `load_details`, the whole order is closed.
+- **Delivery numbers**: the Arcbest Ref (801...) is the delivery number. The Available by item view lists, per item, every open
+  delivery it is allocated to (delivery #, open qty and the pickup appointment booked for that 801 ref in the dock appointment
+  app). Tap one to see that load's lines. If ArcBest ever adds a separate Delivery # column, any header containing "delivery" is
+  kept as `delivery_no` and shown alongside. The Dec 9 2026 layout also adds Unit Desc (kept, shown when an item is not on the
+  item list) and Shipping Zip. Source: `supabase/sql/06_open_orders_deliveries.sql`.
 - **Available** = on hand - allocated. Negative means short. Product Short Code = CFMoto item # (California items have their own codes).
 - Source: `supabase/sql/05_open_orders.sql` (`cust_open_orders`, `cust_order_uploads`, `cust3_orders`, `cust3_orders_upload`),
   edge function actions `orders` and `orders_upload`, front end `orders.js`. Turned on with `features.open_orders`.
@@ -71,4 +78,5 @@ Customer (inventory, history, tags, count results), LWH (also runs cycle counts)
 PINs are exactly 6 digits and unique within the app; there is always at least one admin.
 
 ## Version
+3.5.0 (2026-12-09): delivery numbers + pickup appointments on allocations, ArcBest's new sheet layout, LWH Logistics look, wide-screen layout.
 3.4.1 (2026-12-05): Open Orders tab, with totals. Bump `CACHE` in `sw.js` on every release.
