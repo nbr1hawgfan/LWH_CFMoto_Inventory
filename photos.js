@@ -1,10 +1,10 @@
-/* Dock photos — seal and unloading photos taken in the dock appointment app, matched to a unit or load
+/* Dock photos — seal, loading and unloading photos taken in the dock appointment app, matched to a unit or load
    by its Bill-To Ref. View in a grid, open full size, download one or the whole load as a .zip. */
 (function () {
   "use strict";
   const A = window.App;
   const { $, esc, fmtDate, api, busy, fail, openModal, closeModal } = A;
-  const KIND = { seal: "Seal", open: "Unloading", full: "Full trailer", unit: "Unit", damage: "Damage" };
+  const KIND = { seal: "Seal", open: "Trailer open", load: "Product / load", paperwork: "BOL / paperwork", full: "Full trailer", unit: "Unit", damage: "Damage" };
   const kindLabel = (k) => KIND[k] || (k ? k[0].toUpperCase() + k.slice(1) : "Photo");
   const P = { loads: [], flat: [], at: -1 };
 
@@ -23,7 +23,7 @@
     P.flat = P.loads.flatMap((l, li) => (l.photos || []).filter((p) => p.url).map((p, pi) => ({ ...p, li, n: pi + 1 })));
     if (!P.flat.length) {
       openModal(title || "Dock photos", `<p>No dock photos were found for <strong>${esc(query)}</strong>.</p>
-        <p class="muted">Photos are taken at the dock when a trailer is unloaded, and are matched by Bill-To Ref.</p>`, [{ label: "Close" }]);
+        <p class="muted">Photos are taken at the dock when a trailer is loaded or unloaded, and are matched by Bill-To Ref.</p>`, [{ label: "Close" }]);
       return;
     }
     let i = 0;

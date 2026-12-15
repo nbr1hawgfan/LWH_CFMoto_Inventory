@@ -587,8 +587,8 @@
     const loads = S.txView === "loads", cols = loads ? loadCols() : palletCols(), rows = loads ? data.loads : data.pallets;
     const ph = loads && photoCol();
     $("txTable").querySelector("thead").innerHTML = "<tr>" + (ph ? "<th>Photos</th>" : "") + cols.map(([k, l]) => `<th${NUM_KEYS.has(k) ? ' class="r"' : ""}>${l}</th>`).join("") + "</tr>";
-    $("txTable").querySelector("tbody").innerHTML = rows.length ? rows.map((r) => "<tr>" + (ph ? `<td>${r.direction === "Inbound" && r.bill_to_ref
-        ? `<button class="btn small" data-photos="${esc(r.bill_to_ref)}" data-rcpt="${esc(r.inv_receipt)}" title="Seal and unloading photos from the dock">View</button>` : ""}</td>` : "") + cols.map(([k]) => {
+    $("txTable").querySelector("tbody").innerHTML = rows.length ? rows.map((r) => "<tr>" + (ph ? `<td>${r.bill_to_ref
+        ? `<button class="btn small" data-photos="${esc(r.bill_to_ref)}" data-rcpt="${esc(r.inv_receipt)}" title="${r.direction === "Outbound" ? "Seal and loading" : "Seal and unloading"} photos from the dock">View</button>` : ""}</td>` : "") + cols.map(([k]) => {
       if (k === "direction") return `<td><span class="dir ${esc(r[k])}">${esc(r[k])}</span></td>`;
       if (k === "status") return `<td class="${r[k] === "Open" ? "status-open" : ""}">${esc(r[k] === "Open" ? "Open (not closed out)" : r[k])}</td>`;
       if (k === "items") return `<td class="wrap">${esc(r[k])}</td>`;
