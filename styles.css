@@ -37,6 +37,7 @@ code{background:var(--wash);border:1px solid var(--line);border-radius:3px;paddi
   padding:10px 24px 10px 64px;font-size:16px;color:#E6E6E6}
 .masthead h1{margin:0;font-size:28px;font-weight:700;line-height:1.1;letter-spacing:.2px}
 .as-of{margin:2px 0 0;font-size:15px;color:#F6D5DB}
+.as-of.late{display:inline-block;padding:1px 8px;background:#FFD54A;color:#1A1A1A;font-weight:700}
 .mast-acct{display:inline-block;margin-left:10px;padding:1px 8px;border:1px solid rgba(255,255,255,.75);color:var(--white);font-family:var(--cond);font-size:14px;letter-spacing:.8px;text-transform:uppercase;vertical-align:4px;border-radius:3px}
 .wx{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;font-size:15px;text-align:right}
 .wx-time{font-family:var(--cond);font-weight:700;font-size:20px;color:var(--white)}

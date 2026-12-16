@@ -172,9 +172,40 @@
 
   /* ---------- dashboard ---------- */
   async function loadDashboard() {
-    S.dash = await api("dashboard");
+    S.dash = await api("dashboard"); syncChecked = Date.now(); syncOk = true;
     renderDashboard();
   }
+
+  /* ---------- last sync (header) ----------
+     The WMS sync runs every 3 minutes around the clock. The header shows when it last ran and re-checks every
+     2 minutes while the app is on screen. LWH users also get a warning when the sync is late; customers don't. */
+  const SYNC_CHECK_MS = 2 * 60000, SYNC_LATE_MIN = 10;
+  let syncBusy = false, syncChecked = 0, syncOk = true;
+  function showSync() {
+    const el = $("asOf"), v = S.dash && S.dash.as_of, t = v ? new Date(v).getTime() : NaN;
+    if (isNaN(t)) return;
+    const min = Math.max(0, Math.floor((Date.now() - t) / 60000));
+    const ago = min < 1 ? "just now" : min < 60 ? `${min} min ago` : min < 1440 ? `${Math.floor(min / 60)} hr ${min % 60} min ago` : plural(Math.floor(min / 1440), "day") + " ago";
+    // only call it late when the server was just reached, so a lost connection or a sleeping laptop isn't blamed on the sync
+    const late = isLwh() && syncOk && min >= SYNC_LATE_MIN && Date.now() - syncChecked < SYNC_CHECK_MS * 2;
+    el.textContent = `Last sync: ${fmtStamp(v)} (${ago})${late ? " - sync is late" : syncOk ? "" : " - can't reach the server"}`;
+    el.classList.toggle("late", late);
+  }
+  async function checkSync() {
+    if (!S.token || !S.dash || syncBusy || document.visibilityState !== "visible" || Date.now() - syncChecked < SYNC_CHECK_MS - 5000) return;
+    syncBusy = true; syncChecked = Date.now();
+    const token = S.token;
+    try {
+      const d = await api("dashboard");
+      if (S.token !== token) return;           // signed out (or someone else signed in) meanwhile
+      const loc = $("loc").value;
+      S.dash = d; syncOk = true; renderDashboard();           // keep the dashboard numbers in step with the time shown
+      if ([...$("loc").options].some((o) => o.value === loc)) $("loc").value = loc;
+    } catch { syncOk = false; showSync(); /* offline: the time shown just keeps aging */ }
+    finally { syncBusy = false; }
+  }
+  setInterval(() => { showSync(); checkSync(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { showSync(); checkSync(); } });
 
   function renderDashboard() {
     const d = S.dash;
@@ -208,7 +239,7 @@
     $("cardAging").hidden = !!S.features.hide_aging;
     applyLabels();
     $("tBays").textContent = num(d.total_bays);
-    if (d.as_of) $("asOf").textContent = "Inventory updated " + fmtStamp(d.as_of);
+    showSync();
     if (d.has_customer_ids === false) {   // no customer tags yet: don't advertise searching by them
       $("dq").placeholder = "Item #, description, LWH ID, bay, receipt...";
       $("txQ").placeholder = "Find in these transactions: item #, bill-to ref, INV receipt, LWH ID, shipper";

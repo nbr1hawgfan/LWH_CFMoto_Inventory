@@ -78,6 +78,7 @@ Customer (inventory, history, tags, count results), LWH (also runs cycle counts)
 PINs are exactly 6 digits and unique within the app; there is always at least one admin.
 
 ## Version
+3.6.0 (2026-12-15): header shows the last sync time and how long ago, re-checked every 2 minutes; LWH users see a warning at 10+ minutes.
 3.5.1 (2026-12-15): dock photos on outbound loads too (Transactions > Loads).
 3.5.0 (2026-12-09): delivery numbers + pickup appointments on allocations, ArcBest's new sheet layout, LWH Logistics look, wide-screen layout.
 3.4.1 (2026-12-05): Open Orders tab, with totals. Bump `CACHE` in `sw.js` on every release.
