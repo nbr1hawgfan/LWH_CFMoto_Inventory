@@ -292,6 +292,12 @@
 
   /* ---------- type-ahead ---------- */
   /* On hand by item x color: one row per item, one column per color (largest first), totals both ways. */
+  // Model type of an item, from CFMoto's item list (config.js can give a type a fuller name)
+  function itemTypes() {
+    const names = C.typeNames || {}, m = new Map();
+    ((S.dash && S.dash.item_master) || []).forEach((x) => m.set(String(x.item_number).toUpperCase(), names[x.model_group] || x.model_group || ""));
+    return m;
+  }
   function renderItemColors() {
     const all = (S.dash && S.dash.item_colors) || null;
     $("cardItemColors").hidden = !all;
@@ -299,25 +305,27 @@
     const colorWord = labelOf("unique2", "Color");
     $("icColorTerm").textContent = colorWord.toLowerCase();
     const f = ($("icFilter").value || "").trim().toUpperCase();
-    const rows = f ? all.filter((r) => [r.item_number, r.description, r.color].some((v) => String(v || "").toUpperCase().includes(f))) : all;
-    const colorTot = new Map(), items = new Map();
+    const types = itemTypes(), hasT = types.size > 0, typeOf = (i) => types.get(String(i).toUpperCase()) || "";
+    const rows = f ? all.filter((r) => [r.item_number, r.description, r.color, typeOf(r.item_number)].some((v) => String(v || "").toUpperCase().includes(f))) : all;
+    const colorTot = new Map(), typeTot = new Map(), items = new Map();
     rows.forEach((r) => {
       colorTot.set(r.color, (colorTot.get(r.color) || 0) + Number(r.units));
-      const it = items.get(r.item_number) || { item: r.item_number, desc: r.description, by: {}, total: 0 };
+      const it = items.get(r.item_number) || { item: r.item_number, type: typeOf(r.item_number), desc: r.description, by: {}, total: 0 };
       it.by[r.color] = (it.by[r.color] || 0) + Number(r.units); it.total += Number(r.units);
       items.set(r.item_number, it);
+      typeTot.set(it.type, (typeTot.get(it.type) || 0) + Number(r.units));
     });
     const colors = [...colorTot.keys()].sort((a, b) => colorTot.get(b) - colorTot.get(a) || a.localeCompare(b));
-    const list = [...items.values()].sort((a, b) => b.total - a.total || a.item.localeCompare(b.item));
+    const list = [...items.values()].sort((a, b) => typeTot.get(b.type) - typeTot.get(a.type) || a.type.localeCompare(b.type) || b.total - a.total || a.item.localeCompare(b.item));
     const t = $("dashItemColors");
-    t.querySelector("thead").innerHTML = `<tr><th>Item #</th><th>Description</th>${colors.map((c) => `<th class="r">${esc(c)}</th>`).join("")}<th class="r">Total</th></tr>`;
+    t.querySelector("thead").innerHTML = `<tr><th>Item #</th>${hasT ? "<th>Type</th>" : ""}<th>Description</th>${colors.map((c) => `<th class="r">${esc(c)}</th>`).join("")}<th class="r">Total</th></tr>`;
     t.querySelector("tbody").innerHTML = list.length ? list.map((it) => `<tr>
-        <td><button class="btn link" data-ic-item="${esc(it.item)}">${esc(it.item)}</button></td><td class="wrap">${esc(it.desc)}</td>
+        <td><button class="btn link" data-ic-item="${esc(it.item)}">${esc(it.item)}</button></td>${hasT ? `<td class="ic-type">${esc(it.type || "Not on item list")}</td>` : ""}<td class="wrap">${esc(it.desc)}</td>
         ${colors.map((c) => it.by[c] ? `<td class="r"><button class="btn link ic-n" data-ic-item="${esc(it.item)}" data-ic-color="${esc(c)}">${num(it.by[c])}</button></td>` : `<td class="r ic-zero">&ndash;</td>`).join("")}
         <td class="r"><strong>${num(it.total)}</strong></td></tr>`).join("")
-      : `<tr><td class="empty" colspan="${colors.length + 3}">${f ? "Nothing matches that filter." : "No units on hand yet."}</td></tr>`;
+      : `<tr><td class="empty" colspan="${colors.length + 3 + (hasT ? 1 : 0)}">${f ? "Nothing matches that filter." : "No units on hand yet."}</td></tr>`;
     const grand = list.reduce((a, it) => a + it.total, 0);
-    t.querySelector("tfoot").innerHTML = list.length > 1 ? `<tr><td colspan="2"><strong>Total</strong></td>${colors.map((c) =>
+    t.querySelector("tfoot").innerHTML = list.length > 1 ? `<tr><td colspan="${hasT ? 3 : 2}"><strong>Total</strong></td>${colors.map((c) =>
         `<td class="r"><button class="btn link ic-n" data-ic-color="${esc(c)}"><strong>${num(colorTot.get(c))}</strong></button></td>`).join("")}
         <td class="r"><strong>${num(grand)}</strong></td></tr>` : "";
   }

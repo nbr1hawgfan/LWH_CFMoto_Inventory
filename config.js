@@ -8,6 +8,13 @@ window.APP_CONFIG = {
   fileBase: "CFMoto",                        // Excel / PDF file names start with this
   api: "https://tjivcqxnkftujceumdtx.supabase.co/functions/v1/customer-app-v3",
   weather: { lat: 35.3859, lon: -94.3985, place: "Fort Smith" },
+  // Dashboard names for the model groups on CFMoto's item list. A group not listed here shows as it is on the list.
+  typeNames: {
+    "U10 XL Highland": "U10 Highland XL Pro (4 door)",
+    "U10 Highland (2 door)": "U10 Highland Pro (2 door)",
+    "Z10 (2 Door)": "Z10 (2 door)",
+    "Z10 (4 door)": "Z10-4 (4 door)"
+  },
   hints: {
     find: "Serial Number, Bill-To Ref, item, color, Control #, bay...",
     tips: 'Paste a list of Serial Numbers or Bill-To Refs to look them all up at once. Try <code>color:black</code>, <code>ref:LD92</code>, <code>origin:</code> or <code>bay:A0*</code>.',

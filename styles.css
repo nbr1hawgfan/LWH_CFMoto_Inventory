@@ -463,6 +463,8 @@ tr.inactive td{color:var(--muted)}
 /* On hand by item and color */
 .ic-filter{flex:0 1 260px;min-width:0;padding:6px 10px;border:1px solid var(--line,#cfd6de);border-radius:6px;font:inherit}
 #dashItemColors th.r,#dashItemColors td.r{min-width:70px}
+#dashItemColors .ic-type{white-space:nowrap;font-weight:600}
+@media (max-width:700px){#dashItemColors .ic-type{white-space:normal;min-width:104px}}
 #dashItemColors .ic-zero{color:#9aa4ae}
 #dashItemColors tfoot td{border-top:2px solid currentColor}
 #dashItemColors .btn.link{padding:0}
