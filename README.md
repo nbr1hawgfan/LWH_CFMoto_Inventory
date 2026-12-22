@@ -78,6 +78,7 @@ Customer (inventory, history, tags, count results), LWH (also runs cycle counts)
 PINs are exactly 6 digits and unique within the app; there is always at least one admin.
 
 ## Version
+3.8.0 (2026-12-22): before an open-orders upload is saved, a red box lists the unshipped orders Replace would remove; Add is then preselected and Replace asks again. Same as the dock app.
 3.7.1 (2026-12-22): the open-orders upload takes both ArcBest layouts (Arcbest Ref / Load ID, or 801 Numbers / LD Number) and fixes swapped Email / Phone. Same rules in the dock app's upload; change both together.
 3.7.0 (2026-12-19): model type column on the dashboard's on-hand-by-item-and-color table, types grouped together, and the filter finds types. Names in `config.js` > `typeNames`.
 3.6.0 (2026-12-15): header shows the last sync time and how long ago, re-checked every 2 minutes; LWH users see a warning at 10+ minutes.

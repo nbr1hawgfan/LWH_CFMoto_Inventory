@@ -177,12 +177,17 @@
       busy(false);
       if (!p) return alert("This doesn't look like the ArcBest open-orders sheet. It needs an Arcbest Ref (or 801 Numbers) column and a Product Short Code column.");
       if (!p.rows.length) return alert("No order lines were found in that file.");
-      preview(f.name, p);
+      // compare with the list as it is right now, not as it was when this tab was opened
+      let fresh = false;
+      busy(true, "Checking against the current list");
+      try { O.r = await api("orders"); render(); fresh = true; } catch { /* preview says it could not be checked */ }
+      busy(false);
+      preview(f.name, p, fresh);
     };
     inp.click();
   }
 
-  function preview(file, p) {
+  function preview(file, p, fresh) {
     const master = new Set(((A.S.dash && A.S.dash.item_master) || []).map((m) => m.item_number));
     const units = p.rows.reduce((s, r) => s + Number(r.qty), 0);
     const loads = new Set(p.rows.map((r) => r.arcbest_ref)).size;
@@ -191,6 +196,15 @@
     const isNew = [...incoming].filter((k) => !cur.has(k)).length;
     const gone = (O.r ? O.r.lines : []).filter((l) => !incoming.has(key(l)));
     const goneOpen = gone.filter((l) => l.status !== "Shipped");
+    const drops = Object.values(goneOpen.reduce((m, l) => {   // one line per 801 # that Replace would remove
+      const d = m[l.arcbest_ref] || (m[l.arcbest_ref] = { ref: l.arcbest_ref, dealer: l.dealer, units: 0 });
+      d.units += Number(l.open_qty || 0); return m;
+    }, {})).sort((a, b) => a.ref.localeCompare(b.ref));
+    const dropUnits = drops.reduce((s, d) => s + d.units, 0), one = drops.length === 1, safe = fresh && !drops.length;
+    const alertBox = !fresh ? `<div class="ord-drop"><b>Could not check this file against the current list.</b> Use Add unless you are sure this file has every open order.</div>`
+      : drops.length ? `<div class="ord-drop"><b>Replace would remove ${plural(drops.length, "open order")} (${plural(dropUnits, "unit")}) that ${one ? "has" : "have"} not shipped and ${one ? "is" : "are"} not in this file.</b>
+          If this file is from only one ArcBest group, use Add.<div class="ord-drop-list">${drops.map((d) => `<div>${esc(d.ref)} · ${esc(d.dealer)} · ${plural(d.units, "unit")}</div>`).join("")}</div></div>`
+      : `<p class="sub">Every open order on the current list is in this file, so Replace will not remove any.</p>`;
     const unknown = [...new Set(p.rows.filter((r) => master.size && !master.has(r.item_number)).map((r) => r.item_number))];
     const warn = [];
     if (unknown.length) warn.push(`<li><b>Not on CFMoto's item list:</b> ${esc(unknown.join(", "))}. They will be allocated but can't match any inventory until the item list or the item # is fixed.</li>`);
@@ -199,15 +213,19 @@
       <p><b>${esc(file)}</b> (sheet ${esc(p.sheet)}): ${plural(p.rows.length, "order line")}, ${plural(units, "unit")} on ${plural(loads, "load")}.
         ${O.r && O.r.lines.length ? `${num(isNew)} new since the last upload.` : ""}</p>
       ${warn.length ? `<ul class="ord-warn">${warn.join("")}</ul>` : ""}
+      ${alertBox}
       <fieldset class="ord-mode">
-        <label><input type="radio" name="ordMode" value="replace" checked> <b>Replace</b> the list with this file (use this for the full rolling list)</label>
-        ${goneOpen.length ? `<p class="sub">${plural(goneOpen.length, "open line")} on the current list ${goneOpen.length === 1 ? "is" : "are"} not in this file and would be dropped: ${esc([...new Set(goneOpen.map((l) => l.arcbest_ref))].slice(0, 12).join(", "))}${goneOpen.length > 12 ? " ..." : ""}</p>` : ""}
-        <label><input type="radio" name="ordMode" value="add"> <b>Add</b> to the current list (a file with only new orders)</label>
+        <label><input type="radio" name="ordMode" value="replace"${safe ? " checked" : ""}> <b>Replace</b> the list with this file (use this for the full rolling list)</label>
+        <label><input type="radio" name="ordMode" value="add"${safe ? "" : " checked"}> <b>Add</b> to the current list (a file with only new orders)</label>
       </fieldset>
       <p class="sub">Orders come off Allocated automatically as they ship under their Arcbest Ref or Load ID.</p>`,
       [{ label: "Cancel" }, { label: "Upload", cls: "primary", onClick: async () => {
-        const mode = (document.querySelector('input[name="ordMode"]:checked') || {}).value || "replace";
-        closeModal(); busy(true, "Uploading open orders");
+        const mode = (document.querySelector('input[name="ordMode"]:checked') || {}).value || "add";
+        closeModal();
+        if (mode === "replace" && !safe && !await A.confirmBox("Replace the whole list?", fresh
+          ? `<p>This removes <b>${plural(drops.length, "open order")} (${plural(dropUnits, "unit")})</b> that ${one ? "is" : "are"} not in this file.</p>`
+          : "<p>This file could not be checked against the current list. Any order that is not in it will be removed.</p>", "Replace anyway")) return preview(file, p, fresh);
+        busy(true, "Uploading open orders");
         try {
           const r = await api("orders_upload", { file, mode, rows: p.rows });
           toast(`Uploaded ${plural(r.lines, "line")}: ${num(r.added)} new, ${num(r.changed)} changed${r.removed ? `, ${num(r.removed)} dropped` : ""}.`, 5000);
