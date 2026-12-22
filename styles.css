@@ -508,6 +508,9 @@ td .sub{font-size:12px;color:var(--muted);margin-top:2px}
 #ordTable tr.clickable{cursor:pointer}
 #ordTable tr.clickable:hover td{background:var(--teal-tint)}
 #ordShippedWrap{display:inline-flex;margin:4px 0}
+.pill.ord-hold{background:var(--amber-tint);color:var(--amber);text-transform:none;letter-spacing:0}
+.pill.ord-ab{background:var(--wash);color:var(--muted);text-transform:none;letter-spacing:0}
+.ord-split{display:block;margin-top:2px;font-weight:600}
 .ord-warn{margin:8px 0 12px 18px;color:var(--amber)}
 .ord-drop{margin:10px 0;padding:12px 14px;border-left:4px solid var(--red);background:var(--red-tint);color:var(--red-dark)}
 .ord-drop-list{max-height:150px;overflow:auto;margin-top:8px}

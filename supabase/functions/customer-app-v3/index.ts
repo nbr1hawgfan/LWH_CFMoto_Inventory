@@ -39,6 +39,7 @@ const ALLOWED_ORIGINS = [
   "https://nbr1hawgfan.github.io",
   "https://nissan.logisticswarehouse.net",
   "https://cfmoto.logisticswarehouse.net",
+  "https://carswell.logisticswarehouse.net",
   "http://localhost:8080",
   "http://127.0.0.1:5500",
 ];
@@ -388,7 +389,7 @@ async function handle(action: string, body: any, s: Session) {
       if (s.role === "customer") throw new UserError("Only LWH users can upload open orders.", 403);
       const rows = Array.isArray(body.rows) ? body.rows.slice(0, 20001) : [];
       if (!rows.length) throw new UserError("The file has no order lines.");
-      const keys = ["arcbest_ref", "load_id", "order_no", "item_number", "qty", "dealer", "address", "city", "state", "zip", "phone", "email", "comments", "unit_desc", "ship_zip", "delivery_no"];
+      const keys = ["arcbest_ref", "load_id", "order_no", "item_number", "qty", "dealer", "address", "city", "state", "zip", "phone", "email", "comments", "unit_desc", "ship_zip", "delivery_no", "order_status"];
       // deno-lint-ignore no-explicit-any
       const clean = rows.map((r: any) => Object.fromEntries(keys.map((k) => [k, text(r?.[k], k === "comments" ? 600 : 160)])));
       const r = await rpc("cust3_orders_upload", {

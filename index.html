@@ -242,7 +242,7 @@
     <section class="panel" id="tab-orders" hidden>
       <section class="totals ord-totals">
         <div><span class="num" id="ordOnHand">-</span><span class="lbl">Units on hand</span></div>
-        <div><span class="num" id="ordAlloc">-</span><span class="lbl">Allocated to open orders</span></div>
+        <div><span class="num" id="ordAlloc">-</span><span class="lbl">Allocated to open orders</span><span class="lbl ord-split" id="ordSplit" hidden></span></div>
         <div><span class="num" id="ordAvail">-</span><span class="lbl">Available to ship or sell</span></div>
         <div><span class="num" id="ordOpen">-</span><span class="lbl">Open orders (units)</span></div>
         <div><span class="num" id="ordLoads">-</span><span class="lbl">Open loads</span></div>
@@ -250,7 +250,7 @@
       <p id="ordAsOf" class="info"></p>
       <div id="ordShort" class="filter-bar warn" hidden></div>
       <div class="toolbar">
-        <input id="ordQ" type="search" placeholder="Filter: item #, model, delivery # (Arcbest Ref), Load ID, dealer, state" aria-label="Filter open orders">
+        <input id="ordQ" type="search" placeholder="Filter: item #, model, delivery # (Arcbest Ref), Load ID, dealer, state, pending, hold" aria-label="Filter open orders">
         <button id="ordRefreshBtn" class="btn">Refresh</button>
         <button id="ordUploadBtn" class="btn primary" hidden>Upload open orders</button>
         <button id="ordHistBtn" class="btn" hidden>Recent uploads</button>

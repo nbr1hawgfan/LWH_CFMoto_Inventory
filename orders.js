@@ -21,6 +21,10 @@
       title="${esc([d.dealer, d.state].filter(Boolean).join(", "))}${d.load_id ? " · Load " + esc(d.load_id) : ""} · ${num(d.open)} open${d.appt_at ? " · pickup " + esc(apptTxt(d.appt_at)) : " · no pickup booked"}">
       <b>${esc(delNo(d))}</b><span>${num(d.open)}${d.appt_at ? " · " + esc(apptTxt(d.appt_at)) : ""}</span></button>`).join("");
 
+  /* ArcBest's own order status (their sheet's Status column). Shown beside our WMS status; it never changes what is Allocated. */
+  const hasAb = () => O.r.lines.some((l) => l.order_status);
+  const abPill = (s) => !s ? '<span class="sub">-</span>' : `<span class="pill ${/hold/i.test(s) ? "ord-hold" : /pend/i.test(s) ? "ord-open" : "ord-ab"}">${esc(/hold/i.test(s) ? "On Hold" : s)}</span>`;
+
   /* ---------- load + render ---------- */
   async function load() {
     busy(true, "Loading open orders");
@@ -37,6 +41,9 @@
     const short = r.items.filter((i) => Number(i.available) < 0);
     $("ordOnHand").textContent = num(onHand);
     $("ordAlloc").textContent = num(alloc);
+    const sum = (k) => r.items.reduce((s, i) => s + Number(i[k] || 0), 0), pend = sum("pending"), hold = sum("on_hold"), rest = alloc - pend - hold;
+    $("ordSplit").hidden = !hasAb();
+    $("ordSplit").textContent = `${num(pend)} pending · ${num(hold)} on hold${rest > 0 ? ` · ${num(rest)} other` : ""}`;
     $("ordAvail").textContent = num(onHand - alloc);
     $("ordLoads").textContent = num(new Set(open.map((l) => l.arcbest_ref)).size);
     $("ordOpen").textContent = num(open.reduce((s, l) => s + Number(l.open_qty || 0), 0));
@@ -57,37 +64,38 @@
     const rows = O.r.items.filter((i) => f ? [i.item_number, i.model, i.model_group, i.ship_to, ...(i.deliveries || []).flatMap((d) => [d.ref, d.delivery_no, d.load_id, d.dealer])]
         .some((v) => String(v || "").toUpperCase().includes(f))
       : Number(i.on_hand) || Number(i.allocated));   // listed items with none on hand and none ordered show only when filtered
+    const ab = hasAb(), z = (v) => Number(v) ? num(v) : '<span class="sub">0</span>';
     $("ordTable").querySelector("thead").innerHTML = `<tr><th>Item #</th><th>Model</th><th>Ships To</th><th class="r">On Hand</th>
-      <th class="r">Allocated</th><th class="r">Available</th><th class="r">Open Loads</th><th>Allocated To (Delivery # · open · pickup)</th></tr>`;
+      <th class="r">Allocated</th>${ab ? '<th class="r">Pending</th><th class="r">On Hold</th>' : ""}<th class="r">Available</th><th class="r">Open Loads</th><th>Allocated To (Delivery # · open · pickup)</th></tr>`;
     $("ordTable").querySelector("tbody").innerHTML = rows.length ? rows.map((i) => {
       const av = Number(i.available), cls = av < 0 ? "neg" : av === 0 && Number(i.on_hand) ? "zero" : "";
       return `<tr class="${Number(i.allocated) ? "clickable" : ""}" data-item="${esc(i.item_number)}" tabindex="0">
         <td>${esc(i.item_number)}</td><td>${esc(i.model || "")}</td><td>${shipPill(i.ship_to)}</td>
-        <td class="r">${num(i.on_hand)}</td><td class="r">${Number(i.allocated) ? num(i.allocated) : '<span class="sub">0</span>'}</td>
+        <td class="r">${num(i.on_hand)}</td><td class="r">${z(i.allocated)}</td>${ab ? `<td class="r">${z(i.pending)}</td><td class="r">${z(i.on_hold)}</td>` : ""}
         <td class="r"><span class="avail ${cls}">${num(av)}</span></td><td class="r">${Number(i.loads) ? num(i.loads) : ""}</td><td class="del-cell">${delChips(i.deliveries)}</td></tr>`;
-    }).join("") : `<tr><td class="empty" colspan="8">Nothing matches.</td></tr>`;
+    }).join("") : `<tr><td class="empty" colspan="${ab ? 10 : 8}">Nothing matches.</td></tr>`;
     const t = (k) => rows.reduce((s, i) => s + Number(i[k] || 0), 0), tav = t("on_hand") - t("allocated");
     const openLoads = new Set(O.r.lines.filter((l) => l.open_qty > 0 && rows.some((i) => i.item_number === l.item_number)).map((l) => l.arcbest_ref)).size;
     $("ordTable").querySelector("tfoot").innerHTML = rows.length ? `<tr><td colspan="3"><b>Total${f ? " (filtered)" : ""}</b></td>
-      <td class="r"><b>${num(t("on_hand"))}</b></td><td class="r"><b>${num(t("allocated"))}</b></td>
+      <td class="r"><b>${num(t("on_hand"))}</b></td><td class="r"><b>${num(t("allocated"))}</b></td>${ab ? `<td class="r"><b>${num(t("pending"))}</b></td><td class="r"><b>${num(t("on_hold"))}</b></td>` : ""}
       <td class="r"><span class="avail ${tav < 0 ? "neg" : ""}">${num(tav)}</span></td><td class="r"><b>${num(openLoads)}</b></td><td></td></tr>` : "";
-    $("ordInfo").textContent = "Available = on hand minus allocated. Select an item to see its orders, or a delivery # to see that load. Pickup times come from the dock appointment bookings.";
+    $("ordInfo").textContent = "Available = on hand minus allocated. " + (ab ? "Pending and On Hold are ArcBest's status for the allocated units. " : "") + "Select an item to see its orders, or a delivery # to see that load. Pickup times come from the dock appointment bookings.";
   }
 
   function orderRows() {
     const f = $("ordQ").value.trim().toUpperCase();
     return O.r.lines.filter((l) => (O.showShipped || l.status !== "Shipped") &&
-      (!f || [l.arcbest_ref, l.delivery_no, l.load_id, l.order_no, l.dealer, l.city, l.state, l.item_number, l.model, l.status].some((v) => String(v || "").toUpperCase().includes(f))));
+      (!f || [l.arcbest_ref, l.delivery_no, l.load_id, l.order_no, l.dealer, l.city, l.state, l.item_number, l.model, l.status, l.order_status].some((v) => String(v || "").toUpperCase().includes(f))));
   }
 
   function renderOrders() {
-    const rows = orderRows();
+    const rows = orderRows(), ab = hasAb();
     const hasDel = O.r.lines.some((l) => l.delivery_no && l.delivery_no !== l.arcbest_ref);   // only if ArcBest sends a separate Delivery # column
-    $("ordTable").querySelector("thead").innerHTML = `<tr><th>Status</th>${hasDel ? "<th>Delivery #</th>" : ""}<th>${hasDel ? "Arcbest Ref" : "Delivery # (Arcbest Ref)"}</th><th>Load ID</th><th>Pickup Appt</th><th>Order #</th><th>Dealer</th>
+    $("ordTable").querySelector("thead").innerHTML = `<tr><th>Status</th>${ab ? "<th>ArcBest Status</th>" : ""}${hasDel ? "<th>Delivery #</th>" : ""}<th>${hasDel ? "Arcbest Ref" : "Delivery # (Arcbest Ref)"}</th><th>Load ID</th><th>Pickup Appt</th><th>Order #</th><th>Dealer</th>
       <th>City, State</th><th>Item #</th><th>Model</th><th class="r">Qty</th><th class="r">Shipped</th><th class="r">Open</th></tr>`;
-    const cols = hasDel ? 13 : 12;
+    const cols = (hasDel ? 13 : 12) + (ab ? 1 : 0);
     $("ordTable").querySelector("tbody").innerHTML = rows.length ? rows.map((l) => `<tr class="clickable" data-i="${O.r.lines.indexOf(l)}" tabindex="0">
-        <td>${statusPill(l.status)}</td>${hasDel ? `<td><b>${esc(l.delivery_no)}</b></td>` : ""}<td>${hasDel ? esc(l.arcbest_ref) : `<b>${esc(l.arcbest_ref)}</b>`}</td><td>${esc(l.load_id)}</td>
+        <td>${statusPill(l.status)}</td>${ab ? `<td>${abPill(l.order_status)}</td>` : ""}${hasDel ? `<td><b>${esc(l.delivery_no)}</b></td>` : ""}<td>${hasDel ? esc(l.arcbest_ref) : `<b>${esc(l.arcbest_ref)}</b>`}</td><td>${esc(l.load_id)}</td>
         <td>${l.appt_at ? esc(apptTxt(l.appt_at)) : l.status === "Shipped" ? "" : '<span class="sub">Not booked</span>'}</td><td>${esc(l.order_no)}</td><td>${esc(l.dealer)}</td>
         <td>${esc([l.city, l.state].filter(Boolean).join(", "))}</td><td>${esc(l.item_number)}${l.ship_to === "Not on item list" ? " " + shipPill(l.ship_to) : ""}</td>
         <td>${esc(l.model || "")}</td><td class="r">${num(l.qty)}</td><td class="r">${Number(l.shipped) ? num(l.shipped) : ""}</td>
@@ -106,6 +114,7 @@
     openModal(`${l.dealer || "Order"} · ${l.arcbest_ref}`, `
       <dl class="detail">
         <dt>Status</dt><dd>${statusPill(l.status)}${l.ship_date ? ` ${esc(fmtDate(l.ship_date))}` : ""}</dd>
+        ${l.order_status ? `<dt>ArcBest status</dt><dd>${esc(l.order_status)}</dd>` : ""}
         ${l.delivery_no && l.delivery_no !== l.arcbest_ref ? `<dt>Delivery #</dt><dd>${esc(l.delivery_no)}</dd>` : ""}
         <dt>${l.delivery_no && l.delivery_no !== l.arcbest_ref ? "Arcbest Ref" : "Delivery # (Arcbest Ref)"}</dt><dd>${esc(l.arcbest_ref)}</dd><dt>Load ID</dt><dd>${esc(l.load_id || "-")}</dd>
         <dt>Pickup appointment</dt><dd>${l.appt_at ? `${esc(apptTxt(l.appt_at))} <span class="sub">(${esc(String(l.appt_status || "").replace("_", " ").toLowerCase())})</span>` : "Not booked yet"}</dd>
@@ -125,7 +134,7 @@
     loadid: "load_id", ldnumber: "load_id", ldnumbers: "load_id", ldno: "load_id", ld: "load_id", loadnumber: "load_id", orderno: "order_no", ordernumber: "order_no", customer: "dealer",
     address: "address", city: "city", state: "state", zipcode: "zip", zip: "zip", phone: "phone", email: "email",
     abfcomments: "comments", comments: "comments", productshortcode: "item_number", item: "item_number", qty: "qty", quantity: "qty",
-    unitdesc: "unit_desc", unitdescription: "unit_desc", shippingzip: "ship_zip", shipzip: "ship_zip",
+    status: "order_status", orderstatus: "order_status", unitdesc: "unit_desc", unitdescription: "unit_desc", shippingzip: "ship_zip", shipzip: "ship_zip",
   };
   const colFor = (h) => COLS[norm(h)] || (/deliver/.test(norm(h)) ? "delivery_no" : null);   // "Delivery #", "Delivery Number", "ABF Delivery No" ...
   const norm = (h) => String(h ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -255,9 +264,9 @@
       return ws;
     };
     XLSX.utils.book_append_sheet(wb, aoa([["item_number", "Item #"], ["model", "Model"], ["ship_to", "Ships To"], ["on_hand", "On Hand", "n"],
-      ["allocated", "Allocated", "n"], ["available", "Available", "n"], ["loads", "Open Loads", "n"], ["dels", "Allocated To (Delivery #)"]],
+      ["allocated", "Allocated", "n"], ["pending", "Pending", "n"], ["on_hold", "On Hold", "n"], ["available", "Available", "n"], ["loads", "Open Loads", "n"], ["dels", "Allocated To (Delivery #)"]],
       O.r.items.map((i) => ({ ...i, dels: (i.deliveries || []).map((d) => `${delNo(d)} (${d.open}${d.appt_at ? ", pickup " + apptTxt(d.appt_at) : ""})`).join("; ") }))), "Available");
-    XLSX.utils.book_append_sheet(wb, aoa([["status", "Status"], ["delivery_no", "Delivery #"], ["arcbest_ref", "Arcbest Ref"], ["load_id", "Load ID"], ["appt", "Pickup Appt"], ["order_no", "Order #"],
+    XLSX.utils.book_append_sheet(wb, aoa([["status", "Status"], ["order_status", "ArcBest Status"], ["delivery_no", "Delivery #"], ["arcbest_ref", "Arcbest Ref"], ["load_id", "Load ID"], ["appt", "Pickup Appt"], ["order_no", "Order #"],
       ["dealer", "Dealer"], ["city", "City"], ["state", "State"], ["item_number", "Item #"], ["model", "Model"], ["ship_to", "Ships To"],
       ["qty", "Qty", "n"], ["shipped", "Shipped", "n"], ["open_qty", "Open", "n"], ["ship_date", "Ship Date", "d"]],
       O.r.lines.map((l) => ({ ...l, delivery_no: l.delivery_no || l.arcbest_ref, appt: apptTxt(l.appt_at) }))), "Orders");
