@@ -121,7 +121,8 @@
 
   /* ---------- upload ---------- */
   const COLS = {   // normalized sheet header -> field
-    arcbestref: "arcbest_ref", loadid: "load_id", orderno: "order_no", ordernumber: "order_no", customer: "dealer",
+    arcbestref: "arcbest_ref", "801numbers": "arcbest_ref", "801number": "arcbest_ref", "801no": "arcbest_ref", "801ref": "arcbest_ref", "801": "arcbest_ref",
+    loadid: "load_id", ldnumber: "load_id", ldnumbers: "load_id", ldno: "load_id", ld: "load_id", loadnumber: "load_id", orderno: "order_no", ordernumber: "order_no", customer: "dealer",
     address: "address", city: "city", state: "state", zipcode: "zip", zip: "zip", phone: "phone", email: "email",
     abfcomments: "comments", comments: "comments", productshortcode: "item_number", item: "item_number", qty: "qty", quantity: "qty",
     unitdesc: "unit_desc", unitdescription: "unit_desc", shippingzip: "ship_zip", shipzip: "ship_zip",
@@ -129,17 +130,25 @@
   const colFor = (h) => COLS[norm(h)] || (/deliver/.test(norm(h)) ? "delivery_no" : null);   // "Delivery #", "Delivery Number", "ABF Delivery No" ...
   const norm = (h) => String(h ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
+  // ArcBest's two groups lay the sheet out differently ("Arcbest Ref" / "801 Numbers", "Load ID" / "LD Number"), so the header row is
+  // found by what its columns mean. One group also puts the phone under Email and the email under Phone on many rows; put those back.
+  const isPhone = (v) => /^[\d\s().+-]{10,}$/.test(v || "");
+  function fixContact(o) {
+    const e = o.email || "", p = o.phone || "";
+    if (!e.includes("@") && (p.includes("@") || (isPhone(e) && !isPhone(p)))) { o.email = p; o.phone = e; }
+  }
+
   function parse(buf) {
     const wb = XLSX.read(buf, { type: "array" });
     for (const name of wb.SheetNames) {
       const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: "" });
-      const hi = aoa.slice(0, 15).findIndex((row) => row.some((c) => norm(c) === "arcbestref") && row.some((c) => norm(c) === "productshortcode"));
+      const hi = aoa.slice(0, 15).findIndex((row) => row.some((c) => colFor(c) === "arcbest_ref") && row.some((c) => norm(c) === "productshortcode"));
       if (hi < 0) continue;
       const map = aoa[hi].map(colFor);
       const rows = [], bad = [];
       aoa.slice(hi + 1).forEach((row, n) => {
         const o = {};
-        map.forEach((k, i) => { if (k && !(k in o)) o[k] = clean(row[i]); });
+        map.forEach((k, i) => { if (k && !o[k]) o[k] = clean(row[i]); });
         if (!o.arcbest_ref && !o.item_number) return;                 // spacer row
         const q = Number(o.qty);
         if (!o.arcbest_ref || !o.item_number || !(q > 0) || !Number.isFinite(q)) { bad.push(hi + n + 2); return; }
@@ -148,6 +157,7 @@
         if (o.delivery_no) o.delivery_no = o.delivery_no.replace(/\.0+$/, "").toUpperCase();
         if (o.unit_desc) o.unit_desc = o.unit_desc.replace(/\s+/g, " ");
         if (o.comments === "0") o.comments = "";
+        fixContact(o);
         rows.push(o);
       });
       return { sheet: name, rows, bad };
@@ -165,7 +175,7 @@
       let p;
       try { p = parse(await f.arrayBuffer()); } catch { p = null; }
       busy(false);
-      if (!p) return alert("This doesn't look like the ArcBest open-orders sheet. It needs columns named Arcbest Ref and Product Short Code.");
+      if (!p) return alert("This doesn't look like the ArcBest open-orders sheet. It needs an Arcbest Ref (or 801 Numbers) column and a Product Short Code column.");
       if (!p.rows.length) return alert("No order lines were found in that file.");
       preview(f.name, p);
     };
