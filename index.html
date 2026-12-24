@@ -65,6 +65,8 @@
 
     <!-- ============ Dashboard ============ -->
     <section class="panel" id="tab-dashboard">
+      <div class="dash-top">
+        <div class="dash-find">
       <div class="hero-search">
         <label for="dq" class="hero-label">Find anything</label>
         <div class="suggest-wrap">
@@ -74,7 +76,7 @@
         <button id="dqBtn" class="btn primary">Search</button>
       </div>
       <p class="tips" id="dashTips">Paste a list of IDs to look them all up at once. Try <code>serial:X428</code>, <code>vin:3N1AB7</code>, <code>dealer:5931</code>, <code>cat:engines</code> or <code>bay:E0*</code>.</p>
-
+        </div>
       <section class="totals" id="totals">
         <div><span class="num" id="tPallets">-</span><span class="lbl"><span data-term="Units">Pallets</span> on hand</span></div>
         <div id="tQtyBox"><span class="num" id="tQty">-</span><span class="lbl">Total quantity</span></div>
@@ -82,6 +84,20 @@
         <div><span class="num" id="tItems">-</span><span class="lbl">Item numbers</span></div>
         <div><span class="num" id="tBays">-</span><span class="lbl">Bays in use</span></div>
       </section>
+      </div>
+
+      <article class="card ic-card" id="cardItemColors" hidden>
+        <div class="card-head">
+          <h2>On hand by item, type and <span id="icColorTerm">color</span></h2>
+          <div class="ic-tools">
+            <input id="icFilter" class="ic-filter" type="search" placeholder="Filter" aria-label="Filter item and color totals">
+            <button id="icXlsxBtn" class="btn small red-outline">Export to Excel</button>
+            <button id="icCsvBtn" class="btn small red-outline">Export to CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap"><table id="dashItemColors"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+        <p class="hint">Select a number to see those units. Exports match what is showing, including the filter.</p>
+      </article>
 
       <div class="cards">
         <article class="card" id="cardCounts" hidden>
@@ -108,14 +124,6 @@
           <div class="table-wrap short"><table id="dashTop"><thead><tr>
             <th>Item #</th><th>Description</th><th class="r" data-term="Units">Pallets</th><th class="r">Qty</th><th class="r">Bays</th><th class="r">Oldest (days)</th>
           </tr></thead><tbody></tbody></table></div>
-        </article>
-        <article class="card wide" id="cardItemColors" hidden>
-          <div class="card-head">
-            <h2>On hand by item, type and <span id="icColorTerm">color</span></h2>
-            <input id="icFilter" class="ic-filter" type="search" placeholder="Filter" aria-label="Filter item and color totals">
-          </div>
-          <div class="table-wrap"><table id="dashItemColors"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
-          <p class="hint">Select a number to see those units.</p>
         </article>
         <article class="card wide" id="cardOrigins" hidden>
           <h2>On hand by origin</h2>
@@ -254,15 +262,18 @@
         <button id="ordRefreshBtn" class="btn">Refresh</button>
         <button id="ordUploadBtn" class="btn primary" hidden>Upload open orders</button>
         <button id="ordHistBtn" class="btn" hidden>Recent uploads</button>
+        <button id="ordPrintBtn" class="btn" hidden>Print staging list</button>
         <button id="ordExportBtn" class="btn red-outline">Export to Excel</button>
       </div>
       <div class="seg" id="ordSeg">
         <button class="seg-btn active" data-view="items">Available by item</button>
         <button class="seg-btn" data-view="orders">Orders</button>
+        <button class="seg-btn" data-view="stage" id="ordStageBtn" hidden>Staging by day</button>
       </div>
       <label class="inline" id="ordShippedWrap" hidden><input type="checkbox" id="ordShipped"> Show shipped orders</label>
       <p id="ordInfo" class="info"></p>
-      <div class="table-wrap"><table id="ordTable"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+      <div id="ordStage" hidden></div>
+      <div class="table-wrap" id="ordTableWrap"><table id="ordTable"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
     </section>
 
     <!-- ============ Cycle counts ============ -->

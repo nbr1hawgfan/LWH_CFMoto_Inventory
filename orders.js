@@ -8,7 +8,7 @@
   "use strict";
   const A = window.App;
   const { $, esc, num, plural, fmtDate, fmtStamp, api, busy, toast, fail, openModal, closeModal } = A;
-  const O = { r: null, view: "items", showShipped: false };
+  const O = { r: null, view: "items", showShipped: false, day: null };
 
   const shipPill = (s) => !s ? "" : `<span class="pill ship ${s === "Everywhere" ? "ev" : s === "Not on item list" ? "no" : "ca"}">${esc(s === "Everywhere" || s === "Not on item list" ? s : s + " only")}</span>`;
   const statusPill = (s) => `<span class="pill ord-${esc(s.toLowerCase())}">${esc(s)}</span>`;
@@ -56,6 +56,10 @@
     $("ordHistBtn").hidden = !A.isLwh() || !r.uploads.length;
     document.querySelectorAll("#ordSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === O.view));
     $("ordShippedWrap").hidden = O.view !== "orders";
+    const stage = O.view === "stage";
+    $("ordStageBtn").hidden = !A.isLwh();
+    $("ordStage").hidden = $("ordPrintBtn").hidden = !stage; $("ordTableWrap").hidden = stage;
+    if (stage) return renderStage();
     O.view === "items" ? renderItems() : renderOrders();
   }
 
@@ -106,6 +110,106 @@
       <td class="r"><b>${num(t("qty"))}</b></td><td class="r"><b>${num(t("shipped"))}</b></td><td class="r"><b>${num(t("open_qty"))}</b></td></tr>` : "";
     const loads = new Set(rows.map((l) => l.arcbest_ref)).size;
     $("ordInfo").textContent = `${plural(rows.length, "order line")} on ${plural(loads, "load")}. Open orders come off Allocated as they are scanned out under their Arcbest Ref or Load ID.`;
+  }
+
+  /* ---------- staging by day (LWH users) ----------
+     What to stage for each pickup day: every open unit on orders whose 801 ref has an outbound booking that day, added up by item,
+     with the loads underneath in pickup order. Days and times are warehouse (Central) time, whatever the computer is set to.
+     Short = more units needed that day than are left on hand after the booked days before it. */
+  const CT = "America/Chicago";
+  const dayOf = (v) => new Date(v).toLocaleDateString("en-CA", { timeZone: CT });
+  const timeOf = (v) => new Date(v).toLocaleTimeString("en-US", { timeZone: CT, hour: "numeric", minute: "2-digit" });
+  const dayName = (d, long) => new Date(d + "T12:00:00").toLocaleDateString("en-US", long ? { weekday: "long", month: "long", day: "numeric", year: "numeric" } : { weekday: "short", month: "numeric", day: "numeric" });
+  const FIXED = { late: "Earlier pickup, still open", pend: "Pending, no pickup booked", hold: "On hold, no pickup booked" };
+  function bucketOf(l, today) {
+    if (l.appt_at) { const d = dayOf(l.appt_at); return d < today ? "late" : d; }
+    return /hold/i.test(l.order_status || "") ? "hold" : "pend";
+  }
+  function splitColor(model) {
+    const known = [...new Set([...(A.cfg.colors || []), ...((A.S.dash && A.S.dash.item_colors) || []).map((c) => c.color)])];
+    const c = known.find((k) => k && model.toUpperCase().endsWith(" " + k.toUpperCase()));
+    return c ? [model.slice(0, -c.length).trim(), model.slice(-c.length)] : [model, ""];
+  }
+  function stageData() {
+    const today = dayOf(Date.now()), f = $("ordQ").value.trim().toUpperCase();
+    const open = O.r.lines.filter((l) => Number(l.open_qty) > 0).map((l) => ({ ...l, b: bucketOf(l, today) }));
+    const days = [...new Set(open.map((l) => l.b).filter((b) => !FIXED[b]))].sort();
+    const keys = [...(open.some((l) => l.b === "late") ? ["late"] : []), ...days, ...["pend", "hold"].filter((k) => open.some((l) => l.b === k))];
+    const day = keys.includes(O.day) ? O.day : days[0] || keys.find((k) => k !== "late") || keys[0] || null;
+    const mine = open.filter((l) => l.b === day && (!f || [l.arcbest_ref, l.load_id, l.order_no, l.dealer, l.city, l.state, l.item_number, l.model].some((v) => String(v || "").toUpperCase().includes(f))));
+    const before = (l) => !FIXED[l.b] && (FIXED[day] ? day !== "late" : l.b < day);      // booked days that ship first
+    const order = new Map(O.r.items.map((i, n) => [i.item_number, n])), info = new Map(O.r.items.map((i) => [i.item_number, i]));
+    const items = new Map();
+    mine.forEach((l) => {
+      const it = items.get(l.item_number) || { item: l.item_number, model: l.model || "", ship_to: l.ship_to, qty: 0, loads: new Map() };
+      it.qty += Number(l.open_qty); it.loads.set(l.arcbest_ref, (it.loads.get(l.arcbest_ref) || 0) + Number(l.open_qty)); items.set(l.item_number, it);
+    });
+    const rows = [...items.values()].map((it) => {
+      const onHand = Number((info.get(it.item) || {}).on_hand || 0);
+      const need = open.filter((l) => l.b === day && l.item_number === it.item).reduce((s, l) => s + Number(l.open_qty), 0);
+      const left = Math.max(0, onHand - open.filter((l) => l.item_number === it.item && before(l)).reduce((s, l) => s + Number(l.open_qty), 0));
+      const [name, color] = splitColor(it.model);
+      return { ...it, name, color, on_hand: onHand, short: Math.max(0, need - left) };
+    }).sort((a, b) => (order.get(a.item) ?? 1e6) - (order.get(b.item) ?? 1e6) || a.item.localeCompare(b.item));
+    const loads = new Map();
+    mine.forEach((l) => { const x = loads.get(l.arcbest_ref) || { ref: l.arcbest_ref, at: l.appt_at, qty: 0, lines: [] }; x.qty += Number(l.open_qty); x.lines.push(l); loads.set(l.arcbest_ref, x); });
+    const list = [...loads.values()].sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")) || a.ref.localeCompare(b.ref));
+    const chips = keys.map((k) => { const ls = open.filter((l) => l.b === k);
+      return { k, label: FIXED[k] || (k === today ? "Today, " : "") + dayName(k), loads: new Set(ls.map((l) => l.arcbest_ref)).size, units: ls.reduce((s, l) => s + Number(l.open_qty), 0) }; });
+    const title = !day ? "" : FIXED[day] || dayName(day, true);
+    const missing = ((O.r.booked_unlisted || []).find((x) => x.day === day) || {}).loads || 0;
+    return { day, today, chips, rows, loads: list, title, missing, filter: f, units: rows.reduce((s, r) => s + r.qty, 0) };
+  }
+  const whenOf = (x, d) => !x.at ? "" : d === "late" ? `${dayName(dayOf(x.at))} ${timeOf(x.at)}` : timeOf(x.at);
+  function stageWarnings(s) {
+    const up = O.r.uploads[0], hrs = up ? (Date.now() - new Date(up.uploaded_at)) / 36e5 : 0, w = [];
+    if (hrs >= 24) w.push(`<strong>ArcBest's orders list is ${plural(Math.round(hrs / 24), "day")} old</strong> (uploaded ${esc(fmtStamp(up.uploaded_at))}). Orders they added since then are not counted here.`);
+    if (s.missing) w.push(`<strong>${plural(s.missing, "more outbound pickup")} booked this day</strong> ${s.missing === 1 ? "is" : "are"} not on the orders list, so ${s.missing === 1 ? "its" : "their"} units are not counted. Check the dock appointment app.`);
+    return w;
+  }
+  function renderStage() {
+    const s = stageData();
+    $("ordPrintBtn").disabled = !s.rows.length;
+    $("ordInfo").textContent = "Units to stage for each pickup day, from ArcBest's open orders and the outbound dock appointments. Select an item to see where it is.";
+    if (!s.day) { $("ordStage").innerHTML = '<p class="empty">No open orders to stage.</p>'; return; }
+    $("ordStage").innerHTML = `
+      <div class="stage-days">${s.chips.map((c) => `<button type="button" class="stage-day${c.k === s.day ? " on" : ""}${FIXED[c.k] ? " other" : ""}" data-day="${esc(c.k)}" aria-pressed="${c.k === s.day}">
+        <b>${esc(c.label)}</b><span>${plural(c.units, "unit")} on ${plural(c.loads, "load")}</span></button>`).join("")}</div>
+      ${stageWarnings(s).map((t) => `<div class="filter-bar warn"><span>${t}</span></div>`).join("")}
+      <h2 class="stage-h">${esc(s.title)}: ${plural(s.units, "unit")}${s.filter ? " (filtered)" : ""}</h2>
+      <div class="table-wrap"><table class="stage-t"><thead><tr><th class="r">Stage</th><th>Model</th><th>Color</th><th>Item #</th><th>Ships To</th><th class="r">On Hand</th><th class="r">Short</th><th>Delivery #s</th></tr></thead>
+        <tbody>${s.rows.map((r) => `<tr class="${r.short ? "short" : ""}"><td class="r stage-n">${num(r.qty)}</td><td class="wrap">${esc(r.name)}</td><td><b>${esc(r.color)}</b></td>
+          <td><button type="button" class="btn link" data-find-item="${esc(r.item)}">${esc(r.item)}</button></td><td>${shipPill(r.ship_to)}</td><td class="r">${num(r.on_hand)}</td>
+          <td class="r">${r.short ? `<span class="avail neg">${num(r.short)}</span>` : ""}</td><td class="wrap">${[...r.loads].map(([ref, q]) => `${esc(ref)} (${num(q)})`).join(", ")}</td></tr>`).join("") || '<tr><td class="empty" colspan="8">Nothing matches.</td></tr>'}</tbody></table></div>
+      <h2 class="stage-h">Loads</h2>
+      <div class="table-wrap"><table class="stage-t"><thead><tr><th>Pickup</th><th>Delivery #</th><th>Order #</th><th>Dealer</th><th>City, State</th><th>Units</th></tr></thead>
+        <tbody>${s.loads.map((x) => x.lines.map((l, n) => `<tr>${n ? "" : `<td rowspan="${x.lines.length}"><b>${esc(whenOf(x, s.day)) || '<span class="sub">Not booked</span>'}</b></td><td rowspan="${x.lines.length}"><b>${esc(x.ref)}</b></td>`}
+          <td>${esc(l.order_no)}</td><td>${esc(l.dealer)}</td><td>${esc([l.city, l.state].filter(Boolean).join(", "))}</td>
+          <td class="wrap"><b>${num(l.open_qty)}</b> ${esc(l.model || l.item_number)}${l.ship_to === "California" ? " " + shipPill(l.ship_to) : ""}</td></tr>`).join("")).join("")}</tbody></table></div>`;
+  }
+  function printStage() {
+    const s = stageData(); if (!s.rows.length) return;
+    const up = O.r.uploads[0];
+    window.Sheets.print(`<section class="ps-page ps-stage">${window.Sheets.header("Stage: " + s.title, `${plural(s.units, "unit")} on ${plural(s.loads.length, "load")}`)}
+      ${stageWarnings(s).map((t) => `<p class="ps-warn">${t}</p>`).join("")}
+      <table class="ps-table"><thead><tr><th class="r">Stage</th><th>Model</th><th>Color</th><th>Item #</th><th>Ships To</th><th class="r">Short</th><th>Done</th></tr></thead><tbody>${
+        s.rows.map((r) => `<tr><td class="r ps-big">${num(r.qty)}</td><td>${esc(r.name)}</td><td><b>${esc(r.color)}</b></td><td>${esc(r.item)}</td><td>${esc(r.ship_to === "California" ? "CALIFORNIA ONLY" : r.ship_to)}</td><td class="r"><b>${r.short ? num(r.short) : ""}</b></td><td class="ps-check"><span></span></td></tr>`).join("")}</tbody></table>
+      <h2 class="ps-h2">Loads</h2>
+      <table class="ps-table"><thead><tr><th>Pickup</th><th>Delivery #</th><th>Dealer</th><th>Units</th><th>Done</th></tr></thead>${
+        s.loads.map((x) => `<tbody class="ps-load">` + x.lines.map((l, n) => `<tr>${n ? "" : `<td rowspan="${x.lines.length}" class="ps-when"><b>${esc(whenOf(x, s.day)) || "Not booked"}</b></td><td rowspan="${x.lines.length}"><b>${esc(x.ref)}</b></td>`}
+          <td>${esc(l.dealer)}</td><td><b>${num(l.open_qty)}</b> ${esc(l.model || l.item_number)}${l.ship_to === "California" ? " <b>(CALIFORNIA ONLY)</b>" : ""}</td><td class="ps-check"><span></span></td></tr>`).join("") + "</tbody>").join("")}</table>
+      <p>Orders list uploaded ${esc(up ? fmtStamp(up.uploaded_at) : "-")}. Inventory as of ${esc(fmtStamp(O.r.as_of))}.</p></section>`, `Staging ${FIXED[s.day] || s.day}`);
+  }
+  function exportStage() {
+    const s = stageData(); if (!s.day || !A.xlsxReady()) return;
+    const wb = XLSX.utils.book_new();
+    const add = (name, aoa) => { const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!cols"] = aoa[0].map((_, i) => ({ wch: Math.min(48, Math.max(...aoa.map((r) => String(r[i] ?? "").length)) + 2) })); XLSX.utils.book_append_sheet(wb, ws, name); };
+    add("Stage", [["Stage", "Model", "Color", "Item #", "Ships To", "On Hand", "Short", "Delivery #s"]].concat(s.rows.map((r) =>
+      [r.qty, r.name, r.color, r.item, r.ship_to, r.on_hand, r.short, [...r.loads].map(([ref, q]) => `${ref} (${q})`).join(", ")])));
+    add("Loads", [["Pickup", "Delivery #", "Load ID", "Order #", "Dealer", "City", "State", "Item #", "Model", "Units"]].concat(s.loads.flatMap((x) => x.lines.map((l) =>
+      [x.at ? `${dayName(dayOf(x.at))} ${timeOf(x.at)}` : "Not booked", x.ref, l.load_id, l.order_no, l.dealer, l.city, l.state, l.item_number, l.model || "", Number(l.open_qty)]))));
+    XLSX.writeFile(wb, `${A.cfg.fileBase} Staging ${FIXED[s.day] || s.day}.xlsx`);
   }
 
   function showLine(l) {
@@ -281,7 +385,12 @@
   $("ordRefreshBtn").onclick = load;
   $("ordUploadBtn").onclick = pickFile;
   $("ordHistBtn").onclick = uploads;
-  $("ordExportBtn").onclick = exportXlsx;
+  $("ordExportBtn").onclick = () => (O.view === "stage" ? exportStage() : exportXlsx());
+  $("ordPrintBtn").onclick = printStage;
+  $("ordStage").addEventListener("click", (e) => {
+    const d = e.target.closest("[data-day]"); if (d) { O.day = d.dataset.day; return renderStage(); }
+    const i = e.target.closest("[data-find-item]"); if (i) A.runSearch("item:" + A.quoteIfNeeded(i.dataset.findItem));
+  });
   $("ordTable").addEventListener("click", (e) => {
     const c = e.target.closest(".del-chip"); if (!c) return;
     e.stopPropagation(); O.view = "orders"; $("ordQ").value = c.dataset.ref; render();

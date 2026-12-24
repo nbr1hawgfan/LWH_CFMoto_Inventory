@@ -155,5 +155,5 @@
     print(cover + bays.map((b) => palletPage(`Count #${c.id}: bay ${b}`, b, by[b], true, c.title, check)).join(""), `Count ${c.id} Sheets`);
   }
 
-  window.Sheets = { baysDialog, items, pallets, countSheets };
+  window.Sheets = { baysDialog, items, pallets, countSheets, print, header };
 })();

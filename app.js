@@ -134,6 +134,7 @@
     $("tagsTab").hidden = !S.features.tags;
     $("historyTab").hidden = !S.features.unit_history;
     $("ordersTab").hidden = !S.features.open_orders;
+    if (S.features.open_orders) $("txQ").placeholder = "Find a customer order # (400...), bill-to ref, serial, item # or dealer";
     $("usersTab").hidden = S.role !== "admin";
     applyTerms();
     busy(true, "Loading inventory");
@@ -317,6 +318,7 @@
     });
     const colors = [...colorTot.keys()].sort((a, b) => colorTot.get(b) - colorTot.get(a) || a.localeCompare(b));
     const list = [...items.values()].sort((a, b) => typeTot.get(b.type) - typeTot.get(a.type) || a.type.localeCompare(b.type) || b.total - a.total || a.item.localeCompare(b.item));
+    S.ic = { colors, list, hasT, colorTot, filter: f };
     const t = $("dashItemColors");
     t.querySelector("thead").innerHTML = `<tr><th>Item #</th>${hasT ? "<th>Type</th>" : ""}<th>Description</th>${colors.map((c) => `<th class="r">${esc(c)}</th>`).join("")}<th class="r">Total</th></tr>`;
     t.querySelector("tbody").innerHTML = list.length ? list.map((it) => `<tr>
@@ -328,6 +330,40 @@
     t.querySelector("tfoot").innerHTML = list.length > 1 ? `<tr><td colspan="${hasT ? 3 : 2}"><strong>Total</strong></td>${colors.map((c) =>
         `<td class="r"><button class="btn link ic-n" data-ic-color="${esc(c)}"><strong>${num(colorTot.get(c))}</strong></button></td>`).join("")}
         <td class="r"><strong>${num(grand)}</strong></td></tr>` : "";
+  }
+
+  /* The same numbers as a file: Excel gets the table as shown plus a one-line-per-color list (easy to filter or pivot); CSV gets the table. */
+  function icTable() {
+    const { colors, list, hasT, colorTot } = S.ic;
+    const ship = new Map(master().map((m) => [String(m.item_number).toUpperCase(), m.ship_to]));
+    const shipOf = (i) => ship.get(String(i).toUpperCase()) || "Not on item list";
+    const lead = (it) => [it.item].concat(hasT ? [it.type || "Not on item list", shipOf(it.item)] : [], [it.desc]);
+    const head = ["Item #"].concat(hasT ? ["Type", "Ships To"] : [], ["Description"]);
+    const word = labelOf("unique2", "Color");
+    const aoa = [head.concat(colors, "Total")]
+      .concat(list.map((it) => lead(it).concat(colors.map((c) => it.by[c] || 0), it.total)));
+    if (list.length) aoa.push(["Total"].concat(head.slice(1).map(() => ""), colors.map((c) => colorTot.get(c)), list.reduce((a, it) => a + it.total, 0)));
+    const flat = [head.concat(word, "Units")].concat(list.flatMap((it) => colors.filter((c) => it.by[c]).map((c) => lead(it).concat(c, it.by[c]))));
+    return { aoa, flat, word };
+  }
+  const icName = () => `${C.fileBase} On Hand by Item and Color${S.ic.filter ? " " + S.ic.filter.replace(/[^\w\- ]/g, "").slice(0, 30) : ""} ${stamp()}`;
+  function exportIcXlsx() {
+    if (!S.ic || !xlsxReady()) return;
+    const { aoa, flat, word } = icTable(), wb = XLSX.utils.book_new();
+    [[aoa, "On Hand"], [flat, "By " + word]].forEach(([rows, name]) => {
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws["!cols"] = rows[0].map((_, i) => ({ wch: Math.min(48, Math.max(...rows.map((r) => String(r[i] ?? "").length)) + 2) }));
+      XLSX.utils.book_append_sheet(wb, ws, safeTab(name));
+    });
+    XLSX.writeFile(wb, icName() + ".xlsx");
+  }
+  function exportIcCsv() {
+    if (!S.ic) return;
+    const csv = icTable().aoa.map((r) => r.map((v) => (/[",\r\n]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? ""))).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv + "\r\n"], { type: "text/csv;charset=utf-8" }));   // BOM so Excel reads it as UTF-8
+    a.download = icName() + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
 
   function quoteIfNeeded(v) { return /\s/.test(v) ? `"${v}"` : v; }
@@ -533,11 +569,14 @@
   const txColor = () => !!feat().tx_color;
   const withColor = (cols) => !txColor() ? cols
     : cols.flatMap((c) => (c[0] === "item_description" ? [c, ["unique2", labelOf("unique2", "Color")]] : [c]));
-  const palletCols = () => withColor(S.dash && S.dash.has_customer_ids === false ? PALLET_COLS.filter(([k]) => k !== "customer_id") : PALLET_COLS)
+  // ArcBest's order number (the 400-series Order #) on outbound loads and units, for customers with an open-orders list
+  const withOrder = (cols) => !feat().open_orders ? cols
+    : cols.flatMap((c) => (c[0] === "bill_to_ref" ? [c, ["order_no", "Customer Order #"]] : [c]));
+  const palletCols = () => withOrder(withColor(S.dash && S.dash.has_customer_ids === false ? PALLET_COLS.filter(([k]) => k !== "customer_id") : PALLET_COLS))
     .map(([k, l]) => [k, k === "lwh_id" ? labelOf("lwh_id", l) : k === "made_from" ? "From " + labelOf("lwh_id", "LWH ID") : k === "customer_id" ? labelOf("customer_id", l) : l]);
   const loadColsBase = () => LOAD_COLS.map(([k, l]) => (k === "items" && txColor() ? ["items_full", "Items (Item # · Description · " + labelOf("unique2", "Color") + ")"]
                                                    : [k, k === "pallets" ? cap(units()) : l]));
-  const loadCols = () => loadColsBase();
+  const loadCols = () => withOrder(loadColsBase());
   const photoCol = () => !!(window.DockPhotos && window.DockPhotos.on());
 
   const OPEN_LABEL = "Not closed out yet";
@@ -549,10 +588,10 @@
     const t = S.tx, q = ($("txQ").value || "").trim().toUpperCase();
     if (!q) return { loads: t.loads, pallets: t.pallets };
     const has = (v) => String(v ?? "").toUpperCase().includes(q);
-    const loadHit = new Set(t.loads.filter((l) => [l.inv_receipt, l.bill_to_ref, l.items, l.items_full, l.shipper, l.consignee, l.carrier, l.trailer].some(has))
+    const loadHit = new Set(t.loads.filter((l) => [l.inv_receipt, l.bill_to_ref, l.order_no, l.items, l.items_full, l.shipper, l.consignee, l.carrier, l.trailer].some(has))
                                     .map((l) => l.inv_receipt));
     let pallets = t.pallets.filter((p) => loadHit.has(p.inv_receipt) ||
-      [p.item_number, p.item_description, p.bill_to_ref, p.inv_receipt, p.lwh_id, p.made_from, p.customer_id, p.lot_number, p.unique2].some(has));
+      [p.item_number, p.item_description, p.bill_to_ref, p.order_no, p.inv_receipt, p.lwh_id, p.made_from, p.customer_id, p.lot_number, p.unique2].some(has));
     // An outbound record gets a new LWH ID and keeps the original in made_from: pull in the other half of each
     // matched unit, so searching the inbound number also shows its outbound (and the other way round).
     const linked = new Set();
@@ -766,6 +805,7 @@
     const b = e.target.closest("[data-find]"); if (b && b.dataset.find) runSearch(b.dataset.find);
   }));
   $("icFilter").addEventListener("input", renderItemColors);
+  $("icXlsxBtn").onclick = exportIcXlsx; $("icCsvBtn").onclick = exportIcCsv;
   $("txTable").addEventListener("click", (e) => {
     const b = e.target.closest("[data-photos]"); if (!b || !window.DockPhotos) return;
     window.DockPhotos.show(b.dataset.photos, `Dock photos · ${b.dataset.photos} (receipt ${b.dataset.rcpt})`);
