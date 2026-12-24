@@ -320,7 +320,7 @@
       <div class="tag-intro">
         <h2>Print 4x6 tags</h2>
         <p class="info">Scan or paste Control #s, <span data-label="customer_id">Customer IDs</span>, serials, Bill-To Refs or an INV receipt (one per line), or use a search like <code>rcv:1206883</code>.
-          Each unit prints on its own 4&times;6 label with the <strong id="tagBigName">Customer ID</strong> as the large barcode.</p>
+          Each unit prints on its own 4&times;6 label with the <strong id="tagBigName">Customer ID</strong> as the large barcode<span id="tagTopNote"></span>.</p>
       </div>
       <div class="toolbar">
         <textarea id="tagQ" rows="3" autocomplete="off" placeholder="One per line, or a search"></textarea>
@@ -328,6 +328,7 @@
       <div class="action-row">
         <div class="action-group">
           <button id="tagFindBtn" class="btn primary">Find units</button>
+          <button id="tagManualBtn" class="btn" hidden>Type in a tag</button>
           <button id="tagClearBtn" class="btn">Clear</button>
           <button id="tagSampleBtn" class="btn">Print a test tag</button>
         </div>

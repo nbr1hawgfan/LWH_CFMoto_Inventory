@@ -599,3 +599,22 @@ code{color:var(--ink);background:var(--white)}
 #ordShort{margin-bottom:12px}
 #ordSeg{margin-top:12px}
 .ps-load{break-inside:avoid;page-break-inside:avoid}
+
+/* 4x6 tag with item number above and color below the serial, each a full-width barcode (sized for 203 dpi label printers) */
+.t46-top,.t46-bot{display:block;width:100%;height:.55in}
+.t46-bot{height:.5in}
+.t46.has-top .t46-head.solo .t46-cust{font-size:22pt;line-height:1.1}
+.t46.has-top .t46-top+.t46-bigtxt{font-size:19pt}
+.t46.has-top .t46-top+.t46-bigtxt+.t46-biglab,.t46-botlab{margin-top:.07in;border-top:.03in solid #000;padding-top:.06in}
+.t46-botlab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.03in}
+.t46-botlab b{font-family:"Courier New",monospace;font-size:17pt;line-height:1;letter-spacing:0}
+.t46.has-top .t46-big{height:1in}
+.t46.has-bottom .t46-row{border-top:.03in solid #000;margin-top:.09in}
+.t46.has-bottom .t46-small{display:flex;align-items:center;gap:.16in}
+.t46.has-bottom .t46-small svg{width:2.1in;flex:none;height:.4in}
+.t46.has-bottom .t46-small div{line-height:1.1}
+.t46.has-bottom .t46-small div span{display:block;font:700 9pt Arial,sans-serif;text-transform:uppercase;letter-spacing:.6px}
+.t46.has-bottom .t46-grid{font-size:12pt;line-height:1.2}
+.t46.has-bottom .t46-grid dd{white-space:normal}
+#tmItem,#tmColor,#tmRef,#tmSerials{text-transform:uppercase}
+#tmColor::placeholder{text-transform:none}

@@ -17,6 +17,10 @@ window.APP_CONFIG = {
   },
   // Colors at the end of CFMoto's model names, so the staging list can show color on its own. Colors on hand are added automatically.
   colors: ["Nebula Black", "Twilight Blue", "Forest Green", "TT Kanati", "Zephyr Blue"],
+  // 4x6 tag: item number, serial number and color each get a full-width barcode; no bay (CFMoto asked, Dec 2026).
+  // What is set here wins over the tag layout in Supabase.
+  tag: { top: "item_number", top_label: "Item Number", bottom: "unique2",
+         fields: ["item_description", "date_received", "bill_to_ref"], manual: true },
   hints: {
     find: "Serial Number, Bill-To Ref, item, color, Control #, bay...",
     tips: 'Paste a list of Serial Numbers or Bill-To Refs to look them all up at once. Try <code>color:black</code>, <code>ref:LD92</code>, <code>origin:</code> or <code>bay:A0*</code>.',
