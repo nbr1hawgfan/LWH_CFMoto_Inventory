@@ -57,7 +57,6 @@
     document.querySelectorAll("#ordSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === O.view));
     $("ordShippedWrap").hidden = O.view !== "orders";
     const stage = O.view === "stage";
-    $("ordStageBtn").hidden = !A.isLwh();
     $("ordStage").hidden = $("ordPrintBtn").hidden = !stage; $("ordTableWrap").hidden = stage;
     if (stage) return renderStage();
     O.view === "items" ? renderItems() : renderOrders();
@@ -112,7 +111,7 @@
     $("ordInfo").textContent = `${plural(rows.length, "order line")} on ${plural(loads, "load")}. Open orders come off Allocated as they are scanned out under their Arcbest Ref or Load ID.`;
   }
 
-  /* ---------- staging by day (LWH users) ----------
+  /* ---------- staging by day ----------
      What to stage for each pickup day: every open unit on orders whose 801 ref has an outbound booking that day, added up by item,
      with the loads underneath in pickup order. Days and times are warehouse (Central) time, whatever the computer is set to.
      Short = more units needed that day than are left on hand after the booked days before it. */
