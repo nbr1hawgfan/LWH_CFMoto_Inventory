@@ -93,7 +93,9 @@
   $("histTable").addEventListener("click", (e) => {
     const tr = e.target.closest("tr[data-i]"); if (!tr || !H.r) return;
     const u = H.r.units[+tr.dataset.i];
-    openModal(`History: ${u.customer_id || u.in_lwh_id}`, eventsTable(u.k), [{ label: "Close" }]);
+    const btns = [{ label: "Close" }];
+    if (window.Bols && window.Bols.on() && u.customer_id) btns.unshift({ label: "Signed BOLs", cls: "primary", onClick: () => { A.closeModal(); window.Bols.forQuery(u.customer_id); } });
+    openModal(`History: ${u.customer_id || u.in_lwh_id}`, eventsTable(u.k), btns);
   });
 
   window.UnitHistory = { show: () => setTimeout(() => $("histQ").focus(), 30), forUnit };

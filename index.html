@@ -55,6 +55,7 @@
     <button class="tab" data-tab="items" role="tab">Items</button>
     <button class="tab" data-tab="transactions" role="tab">Transactions</button>
     <button class="tab" data-tab="orders" role="tab" id="ordersTab" hidden>Open Orders</button>
+    <button class="tab" data-tab="bols" role="tab" id="bolsTab" hidden>Signed BOLs</button>
     <button class="tab" data-tab="counts" role="tab" id="countsTab" hidden>Cycle Counts <span id="countsBadge" class="tab-badge" hidden></span></button>
     <button class="tab" data-tab="history" role="tab" id="historyTab" hidden>History</button>
     <button class="tab" data-tab="tags" role="tab" id="tagsTab" hidden>4x6 Tags</button>
@@ -276,6 +277,28 @@
       <div class="table-wrap" id="ordTableWrap"><table id="ordTable"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
     </section>
 
+    <!-- ============ Signed BOLs ============ -->
+    <section class="panel" id="tab-bols" hidden>
+      <div class="tag-intro">
+        <h2>Signed BOLs</h2>
+        <p class="info">Inbound and outbound paperwork signed at our dock, scanned the same day. The dealer's signed delivery copy comes from the carrier.</p>
+      </div>
+      <div class="toolbar">
+        <input id="bolQ" class="grow" type="search" autocomplete="off" placeholder="801 number, customer order # (400...), CFM number, serial or dealer" aria-label="Search signed BOLs">
+        <button id="bolFindBtn" class="btn primary">Search</button>
+        <button id="bolClearBtn" class="btn">Clear</button>
+      </div>
+      <div class="toolbar">
+        <label class="inline">From <input id="bolFrom" type="date"></label>
+        <label class="inline">To <input id="bolTo" type="date"></label>
+        <select id="bolDir" aria-label="Direction"><option value="ALL">Inbound and outbound</option><option value="Inbound">Inbound only</option><option value="Outbound">Outbound only</option></select>
+        <button id="bolRangeBtn" class="btn">Show dates</button>
+      </div>
+      <div id="bolStaff" class="filter-bar warn" hidden></div>
+      <p id="bolInfo" class="info"></p>
+      <div class="table-wrap"><table id="bolTable"><thead></thead><tbody></tbody></table></div>
+    </section>
+
     <!-- ============ Cycle counts ============ -->
     <section class="panel" id="tab-counts" hidden>
       <div id="ccListView">
@@ -388,6 +411,7 @@
 <script src="history.js"></script>
 <script src="photos.js"></script>
 <script src="orders.js"></script>
+<script src="bols.js"></script>
 <!-- LWH-USAGE-START: anonymous app-usage ping (see hub.logisticswarehouse.net/usage/) -->
 <script>
 (function () {

@@ -618,3 +618,25 @@ code{color:var(--ink);background:var(--white)}
 .t46.has-bottom .t46-grid dd{white-space:normal}
 #tmItem,#tmColor,#tmRef,#tmSerials{text-transform:uppercase}
 #tmColor::placeholder{text-transform:none}
+
+/* ---------- signed BOLs ---------- */
+#tab-bols .grow{flex:1;min-width:220px}
+#bolStaff{flex-wrap:wrap;gap:10px}
+#bolTable .bol-none{font-weight:600;color:var(--amber)}
+#bolTable .bol-btns{white-space:nowrap}
+.bol-add label{display:block;margin:12px 0 4px;font-weight:600}
+.bol-add input[type=file],.bol-add input[type=text]{width:100%}
+.bol-un{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.bol-un>div{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.bol-un input{flex:1 1 180px;min-width:0}
+#tab-bols .toolbar{margin-bottom:10px}
+@media (max-width:700px){
+  #tab-bols #bolQ{flex:1 1 100%}
+  #tab-bols .toolbar .btn{flex:1 1 40%;width:auto}
+  #bolTable thead{display:none}
+  #bolTable tr{display:block;padding:12px 14px;border-bottom:1px solid var(--line)}
+  #bolTable td{display:block;border:0;padding:2px 0;text-align:left;white-space:normal}
+  #bolTable td[data-l]:not(:empty)::before{content:attr(data-l) ": ";font-weight:600}
+  #bolTable td.bol-btns{padding-bottom:8px}
+  #bolTable td.bol-btns .btn{min-height:44px;padding:8px 18px}
+}

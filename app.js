@@ -136,13 +136,15 @@
     $("ordersTab").hidden = !S.features.open_orders;
     if (S.features.open_orders) $("txQ").placeholder = "Find a customer order # (400...), bill-to ref, serial, item # or dealer";
     $("usersTab").hidden = S.role !== "admin";
+    $("bolsTab").hidden = true;                       // shown once the server says this sign-in may see signed BOLs
     applyTerms();
     busy(true, "Loading inventory");
     try {
       await loadDashboard();
       if (S.features.cycle_counts && window.Counts) window.Counts.summary();
+      if (window.Bols) await window.Bols.init();
       const hashTab = (location.hash || "").replace("#", "");
-      showTab(["inventory", "items", "transactions", "orders", "counts", "history", "tags", "users"].includes(hashTab) ? hashTab : "dashboard");
+      showTab(["inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users"].includes(hashTab) ? hashTab : "dashboard");
     } catch (e) { fail(e); }
     finally { busy(false); }
   }
@@ -467,6 +469,8 @@
     const btns = [{ label: "Close" }];
     if (S.features.tags && window.Tags) btns.unshift({ label: "Print 4x6 tag", cls: "primary", onClick: () => { closeModal(); window.Tags.print([row], "1 " + unit()); } });
     if (S.features.unit_history && window.UnitHistory) btns.unshift({ label: "History", onClick: () => { closeModal(); window.UnitHistory.forUnit(row); } });
+    if (bolOn() && (row.customer_id || row.bill_to_ref))
+      btns.unshift({ label: "Signed BOL", onClick: () => { closeModal(); window.Bols.forQuery(row.customer_id || row.bill_to_ref); } });
     if (window.DockPhotos && window.DockPhotos.on() && (row.bill_to_ref || row.customer_id))
       btns.unshift({ label: "Dock photos", onClick: () => { closeModal(); window.DockPhotos.show(row.bill_to_ref || row.customer_id, "Dock photos · " + (row.customer_id || row.bill_to_ref)); } });
     openModal(`${labelOf("lwh_id", "LWH ID")} ${row.lwh_id}`, body, btns);
@@ -552,6 +556,7 @@
           .filter(Boolean).join(" · ") + ` (${num(x.units)})`).join("\n") || l.items || "";
       });
       if (S.tx.from !== $("txFrom").value) $("txFrom").value = S.tx.from;
+      S.txBols = bolOn() ? await window.Bols.refs(S.tx.from, S.tx.to) : new Set();
       renderTx();
       return S.tx;
     } catch (e) { fail(e); return null; }
@@ -577,6 +582,7 @@
   const loadColsBase = () => LOAD_COLS.map(([k, l]) => (k === "items" && txColor() ? ["items_full", "Items (Item # · Description · " + labelOf("unique2", "Color") + ")"]
                                                    : [k, k === "pallets" ? cap(units()) : l]));
   const loadCols = () => withOrder(loadColsBase());
+  const bolOn = () => !!(window.Bols && window.Bols.on());
   const photoCol = () => !!(window.DockPhotos && window.DockPhotos.on());
 
   const OPEN_LABEL = "Not closed out yet";
@@ -663,17 +669,18 @@
     }
 
     const loads = S.txView === "loads", cols = loads ? loadCols() : palletCols(), rows = loads ? data.loads : data.pallets;
-    const ph = loads && photoCol();
-    $("txTable").querySelector("thead").innerHTML = "<tr>" + (ph ? "<th>Photos</th>" : "") + cols.map(([k, l]) => `<th${NUM_KEYS.has(k) ? ' class="r"' : ""}>${l}</th>`).join("") + "</tr>";
+    const ph = loads && photoCol(), bl = loads && bolOn();
+    $("txTable").querySelector("thead").innerHTML = "<tr>" + (ph ? "<th>Photos</th>" : "") + (bl ? "<th>BOL</th>" : "") + cols.map(([k, l]) => `<th${NUM_KEYS.has(k) ? ' class="r"' : ""}>${l}</th>`).join("") + "</tr>";
     $("txTable").querySelector("tbody").innerHTML = rows.length ? rows.map((r) => "<tr>" + (ph ? `<td>${r.bill_to_ref
-        ? `<button class="btn small" data-photos="${esc(r.bill_to_ref)}" data-rcpt="${esc(r.inv_receipt)}" title="${r.direction === "Outbound" ? "Seal and loading" : "Seal and unloading"} photos from the dock">View</button>` : ""}</td>` : "") + cols.map(([k]) => {
+        ? `<button class="btn small" data-photos="${esc(r.bill_to_ref)}" data-rcpt="${esc(r.inv_receipt)}" title="${r.direction === "Outbound" ? "Seal and loading" : "Seal and unloading"} photos from the dock">View</button>` : ""}</td>` : "") + (bl ? `<td>${S.txBols && S.txBols.has(String(r.bill_to_ref || "").toUpperCase())
+        ? `<button class="btn small" data-bol="${esc(r.bill_to_ref)}" title="Signed BOL for this load">BOL</button>` : ""}</td>` : "") + cols.map(([k]) => {
       if (k === "direction") return `<td><span class="dir ${esc(r[k])}">${esc(r[k])}</span></td>`;
       if (k === "status") return `<td class="${r[k] === "Open" ? "status-open" : ""}">${esc(r[k] === "Open" ? "Open (not closed out)" : r[k])}</td>`;
       if (k === "items") return `<td class="wrap">${esc(r[k])}</td>`;
       if (k === "items_full") return `<td class="wrap items-full">${String(r[k] || "").split("\n").map(esc).join("<br>")}</td>`;
       return cell(k, r);
     }).join("") + "</tr>").join("")
-      : `<tr><td class="empty" colspan="${cols.length + (ph ? 1 : 0)}">No ${loads ? "loads" : units()} in this date range.</td></tr>`;
+      : `<tr><td class="empty" colspan="${cols.length + (ph ? 1 : 0) + (bl ? 1 : 0)}">No ${loads ? "loads" : units()} in this date range.</td></tr>`;
     $("txInfo").textContent = rows.length || !q
       ? `${range}: ${plural(rows.length, loads ? "load" : unit())}`
       : `${range}: nothing found. Try part of the number, or widen the dates.`;
@@ -765,9 +772,10 @@
     if (name === "history" && !S.features.unit_history) name = "dashboard";
     if (name === "orders" && !S.features.open_orders) name = "dashboard";
     if (name === "users" && S.role !== "admin") name = "dashboard";
+    if (name === "bols" && !bolOn()) name = "dashboard";
     S.tab = name;
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-    ["dashboard", "inventory", "items", "transactions", "orders", "counts", "history", "tags", "users"].forEach((t) => ($("tab-" + t).hidden = t !== name));
+    ["dashboard", "inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users"].forEach((t) => ($("tab-" + t).hidden = t !== name));
     try { history.replaceState(null, "", name === "dashboard" ? location.pathname : "#" + name); } catch { /* ignore */ }
     if (name === "inventory" && !S.lastSearch) search(1);
     if (name === "transactions" && !S.tx) loadTx(false);
@@ -775,6 +783,7 @@
     if (name === "tags" && window.Tags) window.Tags.show();
     if (name === "history" && window.UnitHistory) window.UnitHistory.show();
     if (name === "orders" && window.Orders) window.Orders.show();
+    if (name === "bols") window.Bols.show();
     if (name === "users" && window.Users) window.Users.show();
     window.scrollTo(0, 0);
   }
@@ -807,6 +816,7 @@
   $("icFilter").addEventListener("input", renderItemColors);
   $("icXlsxBtn").onclick = exportIcXlsx; $("icCsvBtn").onclick = exportIcCsv;
   $("txTable").addEventListener("click", (e) => {
+    const bol = e.target.closest("[data-bol]"); if (bol) return window.Bols.forRef(bol.dataset.bol);
     const b = e.target.closest("[data-photos]"); if (!b || !window.DockPhotos) return;
     window.DockPhotos.show(b.dataset.photos, `Dock photos · ${b.dataset.photos} (receipt ${b.dataset.rcpt})`);
   });

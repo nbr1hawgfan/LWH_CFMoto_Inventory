@@ -7,6 +7,7 @@ window.APP_CONFIG = {
   account: "ArcBest",                        // bill-to shown under the title
   fileBase: "CFMoto",                        // Excel / PDF file names start with this
   api: "https://tjivcqxnkftujceumdtx.supabase.co/functions/v1/customer-app-v3",
+  bolApi: "https://tjivcqxnkftujceumdtx.supabase.co/functions/v1/customer-bols",   // signed BOLs (own backend)
   weather: { lat: 35.3859, lon: -94.3985, place: "Fort Smith" },
   // Dashboard names for the model groups on CFMoto's item list. A group not listed here shows as it is on the list.
   typeNames: {

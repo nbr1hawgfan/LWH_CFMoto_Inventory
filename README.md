@@ -14,6 +14,7 @@ and tables scroll inside the screen; phones keep the same layout.
 | Items | Every item number with model, category and **Ships To** (from CFMoto's master list), units, qty, bays. Filter by Ships To, tap the Everywhere / California only totals, or include listed items with none on hand |
 | Transactions | Loads and units in / out, by shipper / consignee, up to 92 days |
 | Open Orders | ArcBest's open-orders sheet netted against inventory: On hand, Allocated, **Available** by item, and every order line with Open / Loading / Shipped. LWH users upload the sheet |
+| Signed BOLs | Driver-signed BOL scans, inbound and outbound, found by 801 #, customer order #, CFM #, serial, dealer or date |
 | History | The life of a unit, including shipped ones: arrived + inbound Bill-To Ref + shipped from, shipped + outbound Bill-To Ref + consignee / dealer. Paste Serial Numbers, Control #s, a Bill-To Ref or a receipt |
 | Cycle Counts | Same as the Nissan / Trane / Franklin apps |
 | 4x6 Tags | One 4x6 label per unit, Serial Number as the large barcode |
@@ -56,6 +57,16 @@ address, ABFComments, Product Short Code, Qty) is uploaded on the Open Orders ta
 - Source: `supabase/sql/05_open_orders.sql` (`cust_open_orders`, `cust_order_uploads`, `cust3_orders`, `cust3_orders_upload`),
   edge function actions `orders` and `orders_upload`, front end `orders.js`. Turned on with `features.open_orders`.
 
+## Signed BOLs
+The dock scans to `S:\\billing\\~~Warehouse Scan Folders\\~~~ 8501 HWY45\\<date>`, one PDF per load, named with the Bill-To Ref.
+`powershell/SignedBols/Sync-SignedBols.ps1` (APP02, every 5 minutes) reads that folder, never changes it, and copies each file
+that matches a CFMoto load to the private Supabase bucket `cust-bols`. Names that match nothing are not copied; they go to the
+needs-a-load list, where an LWH user picks the load. A file name is copied once; to replace a scan use **Add / replace** in the app.
+- **Dock photos come first**: when all Supabase storage reaches `cust_bol_settings.max_total_gb` (70 of 100 GB) BOL copies stop.
+- Backend: `supabase/functions/customer-bols` + `supabase/sql/09_signed_bols.sql`. Separate from `customer-app-v3` on purpose.
+- Who sees it: `cust_bol_settings.enabled` (everyone) or `.preview` (user names). `.hide_review` hides the missing / needs-a-load lists.
+- ARC / LRD names may leave off the trailer number; CFM and 801 names must match exactly.
+
 ## Unit history
 `C:\LWHCompanion\UnitHistory\Sync-UnitHistory.ps1` copies CFMoto inbound and outbound events from
 `vWeb_WHSE_Transactions` (with each event's Bill-To Ref and the load's shipper / consignee / carrier) into Supabase
@@ -78,6 +89,7 @@ Customer (inventory, history, tags, count results), LWH (also runs cycle counts)
 PINs are exactly 6 digits and unique within the app; there is always at least one admin.
 
 ## Version
+3.12.0 (2026-12-25): **Signed BOLs** tab, BOL buttons on Transactions > Loads, unit detail and History.
 3.11.0 (2026-12-24): 4x6 tag has barcodes for item number (above the serial), serial number and color, and no bay (`config.js` > `tag`). **Type in a tag** prints tags for units not in inventory yet or with unreadable labels; it checks the item list, color and the serial's check digit.
 3.10.0 (2026-12-24): Customer Order # (ArcBest's 400-series Order #) on Transactions, its search and its Excel export, kept permanently in `cust_order_numbers` so a Replace upload can't blank past shipments (`supabase/sql/08_order_numbers_on_transactions.sql`). Dashboard: totals and search share one strip, on hand by item, type and color sits right under it with Excel and CSV export. Darker text, heavier table type and a soft gray page for bright rooms and projectors. Open Orders > **Staging by day**: units to stage per pickup day by item, model and color, with loads, shortages, print and Excel. The day comes from the 801 ref's outbound booking in the dock appointment app.
 3.9.0 (2026-12-22): ArcBest's Status column is saved (`order_status`) and Allocated is split into Pending / On Hold; ArcBest Status column on Orders and in the Excel export. A file without a Status column keeps the last known status. Source: `supabase/sql/07_open_orders_status.sql`.
