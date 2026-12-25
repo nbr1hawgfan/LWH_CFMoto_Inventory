@@ -1,5 +1,5 @@
 #Requires -Version 5.1
-# Sets up the signed BOL copy on APP02. Started by "Install (run on APP02).cmd". Safe to run again.
+# Sets up the signed BOL copy on APP02. Started by Install-on-APP02.cmd. Safe to run again.
 $ErrorActionPreference = 'Stop'
 $Target = 'C:\LWHCompanion\SignedBols'; $Common = 'C:\LWHCompanion\Common\LWHCommon.ps1'
 $Sub = 'billing\~~Warehouse Scan Folders\~~~ 8501 HWY45'; $TaskName = 'LWH - Signed BOL Copy'; $TaskPath = '\LWH\'
