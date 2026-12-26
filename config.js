@@ -2,12 +2,13 @@
    Labels, the 4x6 tag layout and which tabs show live in Supabase (cust_app_customers.v3 for CFMOTO). See README. */
 window.APP_CONFIG = {
   customer: "CFMOTO",                        // WMS sub-customer code (must exist in cust_app_customers)
-  title: "CFMoto Inventory",                 // header + browser tab
-  shortTitle: "CFMoto Inventory",            // home-screen icon label
+  title: "CFMOTO Inventory",                 // header + browser tab
+  shortTitle: "CFMOTO Inventory",            // home-screen icon label
   account: "ArcBest",                        // bill-to shown under the title
   fileBase: "CFMoto",                        // Excel / PDF file names start with this
   api: "https://tjivcqxnkftujceumdtx.supabase.co/functions/v1/customer-app-v3",
   bolApi: "https://tjivcqxnkftujceumdtx.supabase.co/functions/v1/customer-bols",   // signed BOLs (own backend)
+  showNeeds: true,                           // home page "What dealers are waiting on" (false hides it)
   weather: { lat: 35.3859, lon: -94.3985, place: "Fort Smith" },
   // Dashboard names for the model groups on CFMoto's item list. A group not listed here shows as it is on the list.
   typeNames: {

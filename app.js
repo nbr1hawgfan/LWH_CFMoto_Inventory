@@ -291,6 +291,7 @@
     sel.hidden = d.locations.length < 2;
     $("cardCounts").hidden = !S.features.cycle_counts;
     renderItems();
+    if (window.MotoLook) window.MotoLook.render(d);        // CFMOTO home page drawings (cfmoto.js)
   }
 
   /* ---------- type-ahead ---------- */

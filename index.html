@@ -3,19 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#C41230">
+<meta name="theme-color" content="#001A21">
 <meta name="robots" content="noindex, nofollow">
 <title>Inventory</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="cfmoto.css">
 <script src="config.js"></script>
 </head>
 <body>
 
 <!-- Sign in -->
 <main id="login" class="login" hidden>
+  <div class="login-say"><b>CFMOTO</b><p>From our dock<br>to <em>your dealers.</em></p><span>Stored and shipped by Logistics Warehouse, Inc. for ArcBest</span></div>
   <div class="login-card">
     <div class="badge big">LWH</div>
     <h1 id="loginTitle">Inventory</h1>
@@ -30,44 +32,44 @@
 <!-- App -->
 <div id="app" hidden>
   <header class="masthead">
-    <div class="mast-red">
-      <div class="badge">LWH</div>
-      <div class="mast-text">
-        <h1><span id="appTitle">Inventory</span><span id="mastAcct" class="mast-acct">ArcBest</span></h1>
-        <p id="asOf" class="as-of">Logistics Warehouse, Inc.</p>
+    <!-- brandMark: replace <b>CFMOTO</b> with <img src="icons/cfmoto-logo.svg" alt="CFMOTO"> once CFMOTO supplies its approved white logo file -->
+    <div class="brand" id="brandMark"><b>CFMOTO</b><span id="appTitle" hidden></span></div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab active" data-tab="dashboard" role="tab"><span>Home</span></button>
+      <button class="tab" data-tab="inventory" role="tab"><span>Inventory</span></button>
+      <button class="tab" data-tab="orders" role="tab" id="ordersTab" hidden><span>Orders</span></button>
+      <button class="tab" data-tab="transactions" role="tab"><span>Loads</span></button>
+      <button id="moreM" class="more-btn more-m" type="button" aria-expanded="false">More</button>
+      <div class="sheet">
+        <div class="nav-mid">
+          <button class="tab" data-tab="items" role="tab"><span>Models</span></button>
+          <button class="tab" data-tab="bols" role="tab" id="bolsTab" hidden><span>Signed BOLs</span></button>
+          <button class="tab" data-tab="history" role="tab" id="historyTab" hidden><span>Unit history</span></button>
+        </div>
+        <div class="more">
+          <button class="more-btn more-d" type="button" aria-expanded="false">More</button>
+          <div class="nav-more">
+            <button class="tab" data-tab="counts" role="tab" id="countsTab" hidden><span>Cycle counts</span> <span id="countsBadge" class="tab-badge" hidden></span></button>
+            <button class="tab" data-tab="tags" role="tab" id="tagsTab" hidden><span>4x6 tags</span></button>
+            <button class="tab" data-tab="users" role="tab" id="usersTab" hidden><span>Users</span></button>
+            <div class="me"><span><span id="userName"></span><span id="roleTag" class="role-tag" hidden>LWH</span></span><button id="logoutBtn" class="link-btn">Sign out</button></div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="mast-black">
-      <div class="wx" id="wx" aria-live="polite">
-        <span id="wxTime" class="wx-time"></span>
-        <span id="wxNow" class="wx-now"></span>
-        <span id="wxDay" class="wx-day"></span>
-      </div>
-      <div class="who">
-        <span id="userName"></span><span id="roleTag" class="role-tag" hidden>LWH</span>
-        <button id="logoutBtn" class="link-btn">Sign out</button>
-      </div>
-    </div>
+    </nav>
+    <div class="wx" id="wx"><span id="wxTime"></span><span id="wxNow"></span><span id="wxDay"></span><span id="mastAcct"></span></div>
   </header>
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="dashboard" role="tab">Dashboard</button>
-    <button class="tab" data-tab="inventory" role="tab">Inventory</button>
-    <button class="tab" data-tab="items" role="tab">Items</button>
-    <button class="tab" data-tab="transactions" role="tab">Transactions</button>
-    <button class="tab" data-tab="orders" role="tab" id="ordersTab" hidden>Open Orders</button>
-    <button class="tab" data-tab="bols" role="tab" id="bolsTab" hidden>Signed BOLs</button>
-    <button class="tab" data-tab="counts" role="tab" id="countsTab" hidden>Cycle Counts <span id="countsBadge" class="tab-badge" hidden></span></button>
-    <button class="tab" data-tab="history" role="tab" id="historyTab" hidden>History</button>
-    <button class="tab" data-tab="tags" role="tab" id="tagsTab" hidden>4x6 Tags</button>
-    <button class="tab" data-tab="users" role="tab" id="usersTab" hidden>Users</button>
-  </nav>
+  <div class="title-bar"><h1 id="pageTitle">Home</h1><p id="asOf" class="as-of">Logistics Warehouse, Inc.</p></div>
 
   <div class="page">
 
     <!-- ============ Dashboard ============ -->
     <section class="panel" id="tab-dashboard">
-      <div class="dash-top">
-        <div class="dash-find">
+      <section class="ship-hero" id="ship">
+        <div class="ship-say">
+          <span class="big" id="shipBig">&nbsp;</span>
+          <h2 id="shipSay">&nbsp;</h2>
+          <p class="since" id="shipSince">&nbsp;</p>
       <div class="hero-search">
         <label for="dq" class="hero-label">Find anything</label>
         <div class="suggest-wrap">
@@ -76,16 +78,37 @@
         </div>
         <button id="dqBtn" class="btn primary">Search</button>
       </div>
-      <p class="tips" id="dashTips">Paste a list of IDs to look them all up at once. Try <code>serial:X428</code>, <code>vin:3N1AB7</code>, <code>dealer:5931</code>, <code>cat:engines</code> or <code>bay:E0*</code>.</p>
+          <p class="tips" id="dashTips" hidden></p>
         </div>
-      <section class="totals" id="totals">
-        <div><span class="num" id="tPallets">-</span><span class="lbl"><span data-term="Units">Pallets</span> on hand</span></div>
-        <div id="tQtyBox"><span class="num" id="tQty">-</span><span class="lbl">Total quantity</span></div>
-        <div id="tTodayBox" hidden><span class="num" id="tToday">-</span><span class="lbl" id="tTodayLbl">In / out, latest day</span></div>
-        <div><span class="num" id="tItems">-</span><span class="lbl">Item numbers</span></div>
-        <div><span class="num" id="tBays">-</span><span class="lbl">Bays in use</span></div>
+        <div>
+          <div class="map" id="map" role="group" aria-label="Units shipped by state"></div>
+          <div class="map-foot"><span>Units shipped. Select a state to see its dealers.</span>
+            <div class="map-key"><span><i class="s1"></i>1 to 7</span><span><i class="s2"></i>8 to 14</span><span><i class="s3"></i>15 to 29</span><span><i class="s4"></i>30 or more</span></div></div>
+        </div>
+        <div class="state-box" id="stateBox" aria-live="polite" hidden></div>
       </section>
+      <section class="totals" id="totals">
+        <div><span class="num" id="tPallets">-</span><span class="lbl"><span data-term="units">units</span> on hand now</span></div>
+        <div id="tTodayBox" hidden><span class="num" id="tToday">-</span><span class="lbl" id="tTodayLbl">In / out, latest day</span></div>
+        <div id="tQtyBox"><span class="num" id="tQty">-</span><span class="lbl">Total quantity</span></div>
+        <div><span class="num" id="tItems">-</span><span class="lbl">model and color combinations</span></div>
+        <div hidden><span class="num" id="tBays">-</span><span class="lbl">Bays in use</span></div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-h"><div><h2>The lineup on our floor</h2><p class="sub-h" id="whereSay"></p></div><div class="paint" id="paint"></div></div>
+        <div id="lineup"></div>
+      </section>
+
+      <div class="trio">
+        <section id="secPick"><h2 class="h">Next pickups</h2><p class="sub-h" id="pickSub"></p><div id="pickups"></div></section>
+        <section><h2 class="h">Received and shipped, last 14 days</h2><div id="dashActivity"></div></section>
       </div>
+
+      <section class="sec" id="secNeed" hidden>
+        <div class="sec-h"><div><h2>What dealers are waiting on</h2><p class="sub-h">Units on open orders beyond what is on hand. Select one to see its orders.</p></div></div>
+        <div class="need" id="need"></div>
+      </section>
 
       <article class="card ic-card" id="cardItemColors" hidden>
         <div class="card-head">
@@ -99,7 +122,6 @@
         <div class="table-wrap"><table id="dashItemColors"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
         <p class="hint">Select a number to see those units. Exports match what is showing, including the filter.</p>
       </article>
-
       <div class="cards">
         <article class="card" id="cardCounts" hidden>
           <h2>Cycle counts</h2>
@@ -113,11 +135,7 @@
           <h2>Inventory age</h2>
           <div id="dashAging" class="hbars"></div>
         </article>
-        <article class="card">
-          <h2>Last 14 days</h2>
-          <div id="dashActivity"></div>
-        </article>
-        <article class="card wide">
+        <article class="card wide" hidden>
           <div class="card-head">
             <h2>Top items by <span data-term="units">pallets</span></h2>
             <button class="btn small" data-goto="items">All items</button>
@@ -127,7 +145,7 @@
           </tr></thead><tbody></tbody></table></div>
         </article>
         <article class="card wide" id="cardOrigins" hidden>
-          <h2>On hand by origin</h2>
+          <h2>Where units on hand came from</h2>
           <div id="dashOrigins" class="hbars"></div>
         </article>
         <article class="card" id="cardAreas" hidden>
@@ -385,7 +403,7 @@
       <div class="table-wrap short"><table id="actTable"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody></tbody></table></div>
     </section>
   </div>
-  <footer class="foot">Logistics Warehouse, Inc. &middot; Fort Smith, AR &middot; Questions about your inventory? Contact your LWH representative.</footer>
+  <footer class="foot">Stored and shipped by Logistics Warehouse, Inc., Fort Smith, AR, for ArcBest. Questions about your inventory? Contact your LWH representative.</footer>
 </div>
 
 <!-- Dialog (count requests, schedules, confirmations) -->
@@ -412,6 +430,7 @@
 <script src="photos.js"></script>
 <script src="orders.js"></script>
 <script src="bols.js"></script>
+<script src="cfmoto.js"></script>
 <!-- LWH-USAGE-START: anonymous app-usage ping (see hub.logisticswarehouse.net/usage/) -->
 <script>
 (function () {

@@ -89,6 +89,10 @@ Customer (inventory, history, tags, count results), LWH (also runs cycle counts)
 PINs are exactly 6 digits and unique within the app; there is always at least one admin.
 
 ## Version
+4.0.0: CFMOTO redesign. `cfmoto.css` (look) and `cfmoto.js` (menu, home page: state map, lineup, next pickups, what dealers are
+waiting on) load on top of the shared app; no database or server change. Colours are from CFMOTO's Visual Identity Guideline.
+Their logo is not included: add the approved file at the `brandMark` note in `index.html`. The map and pickups read the open-orders
+list, so they are as current as the last upload. `showNeeds: false` in `config.js` hides the waiting-on section. Rollback: revert this one commit.
 3.12.0 (2026-12-25): **Signed BOLs** tab, BOL buttons on Transactions > Loads, unit detail and History.
 3.11.0 (2026-12-24): 4x6 tag has barcodes for item number (above the serial), serial number and color, and no bay (`config.js` > `tag`). **Type in a tag** prints tags for units not in inventory yet or with unreadable labels; it checks the item list, color and the serial's check digit.
 3.10.0 (2026-12-24): Customer Order # (ArcBest's 400-series Order #) on Transactions, its search and its Excel export, kept permanently in `cust_order_numbers` so a Replace upload can't blank past shipments (`supabase/sql/08_order_numbers_on_transactions.sql`). Dashboard: totals and search share one strip, on hand by item, type and color sits right under it with Excel and CSV export. Darker text, heavier table type and a soft gray page for bright rooms and projectors. Open Orders > **Staging by day**: units to stage per pickup day by item, model and color, with loads, shortages, print and Excel. The day comes from the 801 ref's outbound booking in the dock appointment app.

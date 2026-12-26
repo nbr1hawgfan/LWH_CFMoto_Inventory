@@ -1,11 +1,11 @@
 {
-  "name": "CFMoto Inventory - Logistics Warehouse",
-  "short_name": "CFMoto Inventory",
+  "name": "CFMOTO Inventory - Logistics Warehouse",
+  "short_name": "CFMOTO Inventory",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FFFFFF",
-  "theme_color": "#C41230",
+  "theme_color": "#001A21",
   "icons": [
     {
       "src": "icons/icon-192.png",
