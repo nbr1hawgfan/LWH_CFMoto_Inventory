@@ -640,3 +640,6 @@ code{color:var(--ink);background:var(--white)}
   #bolTable td.bol-btns{padding-bottom:8px}
   #bolTable td.bol-btns .btn{min-height:44px;padding:8px 18px}
 }
+
+/* Holds the saved sign-in name for password managers; never seen */
+.login-card input.pm-user{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}

@@ -89,6 +89,9 @@ Customer (inventory, history, tags, count results), LWH (also runs cycle counts)
 PINs are exactly 6 digits and unique within the app; there is always at least one admin.
 
 ## Version
+4.0.1 (2026-12-25): Transactions could look empty when the browser filled a saved sign-in name into the search box. Search
+boxes now refuse autofill, the PIN has its own sign-in form, and Transactions has a Clear search button.
+
 4.0.0: CFMOTO redesign. `cfmoto.css` (look) and `cfmoto.js` (menu, home page: state map, lineup, next pickups, what dealers are
 waiting on) load on top of the shared app; no database or server change. Colours are from CFMOTO's Visual Identity Guideline.
 Their logo is not included: add the approved file at the `brandMark` note in `index.html`. The map and pickups read the open-orders

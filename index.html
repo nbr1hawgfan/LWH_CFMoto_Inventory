@@ -22,9 +22,13 @@
     <div class="badge big">LWH</div>
     <h1 id="loginTitle">Inventory</h1>
     <p class="muted">Logistics Warehouse, Inc. &middot; <span id="loginAcct">ArcBest</span> account</p>
+    <form id="loginForm" onsubmit="return false">
+    <!-- Saved-password managers put the saved name here, not in a search box elsewhere in the app -->
+    <input class="pm-user" type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true">
     <label for="pin">Enter your 6-digit PIN</label>
     <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;">
-    <button id="loginBtn" class="btn primary wide">Sign in</button>
+    <button id="loginBtn" type="button" class="btn primary wide">Sign in</button>
+    </form>
     <p id="loginMsg" class="msg" role="alert"></p>
   </div>
 </main>
@@ -73,7 +77,7 @@
       <div class="hero-search">
         <label for="dq" class="hero-label">Find anything</label>
         <div class="suggest-wrap">
-          <input id="dq" type="search" autocomplete="off" placeholder="Control #, Return Auth, serial, VIN, item, bay, dealer code...">
+          <input id="dq" type="search" autocomplete="off" data-1p-ignore data-lpignore="true" data-nofill placeholder="Control #, Return Auth, serial, VIN, item, bay, dealer code...">
           <div id="dqSuggest" class="suggest" hidden></div>
         </div>
         <button id="dqBtn" class="btn primary">Search</button>
@@ -114,7 +118,7 @@
         <div class="card-head">
           <h2>On hand by item, type and <span id="icColorTerm">color</span></h2>
           <div class="ic-tools">
-            <input id="icFilter" class="ic-filter" type="search" placeholder="Filter" aria-label="Filter item and color totals">
+            <input id="icFilter" class="ic-filter" type="search" autocomplete="off" data-1p-ignore data-lpignore="true" data-nofill placeholder="Filter" aria-label="Filter item and color totals">
             <button id="icXlsxBtn" class="btn small red-outline">Export to Excel</button>
             <button id="icCsvBtn" class="btn small red-outline">Export to CSV</button>
           </div>
@@ -202,7 +206,7 @@
     <!-- ============ Items ============ -->
     <section class="panel" id="tab-items" hidden>
       <div class="toolbar">
-        <input id="itemFilter" type="search" placeholder="Filter by item #, model or description">
+        <input id="itemFilter" type="search" autocomplete="off" data-1p-ignore data-lpignore="true" data-nofill placeholder="Filter by item #, model or description">
         <select id="itemShip" hidden aria-label="Ships to">
           <option value="">Ships to: all</option><option value="EVERYWHERE">Everywhere</option><option value="CALIFORNIA">California only</option><option value="NOT ON ITEM LIST">Not on item list</option>
         </select>
@@ -250,7 +254,7 @@
       <p class="info small-note">Up to 92 days per search.</p>
       <div class="tx-totals" id="txTotals"></div>
       <div class="tx-search">
-        <input id="txQ" type="search" placeholder="Find in these transactions: item #, bill-to ref, INV receipt, LWH ID, Customer ID, shipper" aria-label="Find in transactions">
+        <input id="txQ" type="search" autocomplete="off" data-1p-ignore data-lpignore="true" data-nofill placeholder="Find in these transactions: item #, bill-to ref, INV receipt, LWH ID, Customer ID, shipper" aria-label="Find in transactions">
       </div>
       <div class="seg" id="txSeg">
         <button class="seg-btn active" data-view="loads">Loads</button>
@@ -261,7 +265,7 @@
         <span id="txFilterText"></span>
         <button id="txFilterClear" class="btn small">Clear filter</button>
       </div>
-      <p id="txInfo" class="info"></p>
+      <p class="info"><span id="txInfo"></span> <button id="txQClear" class="btn small" type="button" hidden>Clear search</button></p>
       <div class="table-wrap"><table id="txTable"><thead></thead><tbody></tbody></table></div>
     </section>
 
@@ -277,7 +281,7 @@
       <p id="ordAsOf" class="info"></p>
       <div id="ordShort" class="filter-bar warn" hidden></div>
       <div class="toolbar">
-        <input id="ordQ" type="search" placeholder="Filter: item #, model, delivery # (Arcbest Ref), Load ID, dealer, state, pending, hold" aria-label="Filter open orders">
+        <input id="ordQ" type="search" autocomplete="off" data-1p-ignore data-lpignore="true" data-nofill placeholder="Filter: item #, model, delivery # (Arcbest Ref), Load ID, dealer, state, pending, hold" aria-label="Filter open orders">
         <button id="ordRefreshBtn" class="btn">Refresh</button>
         <button id="ordUploadBtn" class="btn primary" hidden>Upload open orders</button>
         <button id="ordHistBtn" class="btn" hidden>Recent uploads</button>
@@ -302,7 +306,7 @@
         <p class="info">Inbound and outbound paperwork signed at our dock, scanned the same day. The dealer's signed delivery copy comes from the carrier.</p>
       </div>
       <div class="toolbar">
-        <input id="bolQ" class="grow" type="search" autocomplete="off" placeholder="801 number, customer order # (400...), CFM number, serial or dealer" aria-label="Search signed BOLs">
+        <input id="bolQ" class="grow" type="search" autocomplete="off" data-1p-ignore data-lpignore="true" data-nofill placeholder="801 number, customer order # (400...), CFM number, serial or dealer" aria-label="Search signed BOLs">
         <button id="bolFindBtn" class="btn primary">Search</button>
         <button id="bolClearBtn" class="btn">Clear</button>
       </div>
