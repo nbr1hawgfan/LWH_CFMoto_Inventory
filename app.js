@@ -145,7 +145,7 @@
       if (S.features.cycle_counts && window.Counts) window.Counts.summary();
       if (window.Bols) await window.Bols.init();
       const hashTab = (location.hash || "").replace("#", "");
-      showTab(["inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "tools", "training"].includes(hashTab) ? hashTab : "dashboard");
+      showTab(["inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "dealers", "tools", "training"].includes(hashTab) ? hashTab : "dashboard");
     } catch (e) { fail(e); }
     finally { busy(false); }
   }
@@ -779,7 +779,7 @@
     if (S.tab === "training" && name !== "training" && window.Training) window.Training.leave();   // stops the video
     S.tab = name;
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-    ["dashboard", "inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "tools", "training"].forEach((t) => ($("tab-" + t).hidden = t !== name));
+    ["dashboard", "inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "dealers", "tools", "training"].forEach((t) => ($("tab-" + t).hidden = t !== name));
     try { history.replaceState(null, "", name === "dashboard" ? location.pathname : "#" + name); } catch { /* ignore */ }
     if (name === "inventory" && !S.lastSearch) search(1);
     if (name === "transactions" && !S.tx) loadTx(false);

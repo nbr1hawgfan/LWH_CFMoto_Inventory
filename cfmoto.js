@@ -70,20 +70,20 @@
     OR:[4,1],NV:[4,2],WY:[4,3],SD:[4,4],IA:[4,5],IN:[4,6],OH:[4,7],PA:[4,8],NJ:[4,9],CT:[4,10],CA:[5,1],UT:[5,2],CO:[5,3],NE:[5,4],MO:[5,5],KY:[5,6],WV:[5,7],VA:[5,8],MD:[5,9],DE:[5,10],
     AZ:[6,2],NM:[6,3],KS:[6,4],AR:[6,5],TN:[6,6],NC:[6,7],SC:[6,8],DC:[6,9],OK:[7,4],LA:[7,5],MS:[7,6],AL:[7,7],GA:[7,8],HI:[8,1],TX:[8,4],FL:[8,9] };
   const NAME = { AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"Washington, DC",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming" };
-  let O = null, pick = null;
+  let O = null, pick = null, G = null;      // G: the counted units (brain.js), once loaded, so Home, Ask and the dealer map all agree
   function map() {
     const by = {}; let total = 0, first = "", last = ""; const dealers = new Set();
-    O.lines.forEach((l) => {
+    (G ? [...G.outs.map((o) => ({ dealer: o.dealer, city: o.city, state: o.state, shipped: 1, ship_date: o.d })), ...G.open.map((l) => ({ dealer: l.dealer, city: l.city, state: l.state, open_qty: l.n }))] : O.lines).forEach((l) => {
       const s = String(l.state || "").trim().toUpperCase(), sh = Number(l.shipped) || 0, x = by[s] = by[s] || { sh: 0, op: 0, d: new Map() };
       x.sh += sh; x.op += Number(l.open_qty) || 0; total += sh;
-      const k = `${l.dealer}|${l.city}`, y = x.d.get(k) || { dealer: l.dealer, city: l.city, sh: 0, op: 0 }; y.sh += sh; y.op += Number(l.open_qty) || 0; x.d.set(k, y);
+      const k = `${window.Brain ? window.Brain.plainName(l.dealer) : l.dealer}|${String(l.city || "").toUpperCase()}`, y = x.d.get(k) || { dealer: l.dealer, city: l.city, sh: 0, op: 0 }; y.sh += sh; y.op += Number(l.open_qty) || 0; x.d.set(k, y);
       if (sh) { dealers.add(k + s); if (l.ship_date) { if (!first || l.ship_date < first) first = l.ship_date; if (l.ship_date > last) last = l.ship_date; } }
     });
     const states = Object.keys(by).filter((s) => POS[s] && by[s].sh > 0).length;
     const day = (v) => new Date(v + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric" });
     $("shipBig").textContent = num(total);
     $("shipSay").textContent = `units shipped to ${plural(dealers.size, "dealer")} in ${plural(states, "state")}`;
-    $("shipSince").textContent = first ? `${day(first)} to ${day(last)}, for loads on the orders list` : "";
+    $("shipSince").textContent = first ? `${day(first)} to ${day(last)}${G ? "" : ", for loads on the orders list"}` : "";
     const lv = (n) => (n >= 30 ? 4 : n >= 15 ? 3 : n >= 8 ? 2 : 1);
     $("map").innerHTML = Object.entries(POS).map(([s, [r, c]]) => {
       const x = by[s], at = `style="grid-row:${r};grid-column:${c}"`;
@@ -145,5 +145,5 @@
     $("whereSay").textContent = w.length > 1 ? `Every unit across ${w.join(" and ")}, in its paint color. Select a group to list the units.` : `Every unit at ${w[0] || "Fort Smith"}, in its paint color. Select a group to list the units.`;
     orders();
   }
-  window.MotoLook = { render };
+  window.MotoLook = { render, units: (B) => { G = B; if (O) map(); } };
 })();

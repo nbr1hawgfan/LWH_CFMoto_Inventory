@@ -6,7 +6,7 @@
   "use strict";
   const A = window.App, { $, S, toast } = A, SR = window.SpeechRecognition || window.webkitSpeechRecognition, TTS = window.speechSynthesis;
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const NAME = "Logistics", WAKE = /^.*?\b(?:hey|hay|hi|hello|ok|okay|yo)[\s,.!]+(?:the\s+)?logistics?\b[\s,.!?:-]*/i, QUIET = 5 * 60000, OPEN = 9000;
+  const NAME = "Logistics", WAKE = /^(?:.*?\b(?:hey|hay|hi|hello|ok|okay|yo|play|pay|they|hate|a)[\s,.!]+(?:the\s+)?|\s*)logistics?\b[\s,.!?:-]*/i, QUIET = 5 * 60000, OPEN = 9000;
   const V = { rec: null, hands: false, talking: false, heard: 0, openTill: 0, quietAt: 0, run: 0, said: "" };
   const get = (k, d) => { try { const v = localStorage.getItem("cfmotoVoice_" + k); return v === null ? d : v === "1"; } catch { return d; } }, put = (k, v) => { try { localStorage.setItem("cfmotoVoice_" + k, v ? "1" : "0"); } catch { /* fine */ } };
   let talkBack = get("talk", true);

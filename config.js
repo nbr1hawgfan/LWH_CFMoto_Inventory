@@ -11,6 +11,18 @@ window.APP_CONFIG = {
   hubApi: "https://tjivcqxnkftujceumdtx.supabase.co/functions/v1/cfmoto-hub",   // Ask, Models, Calendar, Bay map, Training
   // CFMOTO's approved unit photos, once they send them: "Z10-4|ZEPHYR BLUE": "photos/z104-zephyr.jpg". Until then the app shows our own drawings.
   modelPhotos: {},
+  // Cities for dealers whose early loads (Nov 30 - Dec 4) shipped before the orders list began. Looked up on the dealers' own listings, Dec 26 2026.
+  // "Name on the load": ["Name to show", "City", "ST"]
+  dealerCities: {
+    "ROCKY RIDGE RV OF IDABEL": ["Rocky Ridge RV of Idabel", "Idabel", "OK"],
+    "DVORAK MOTORSPORTS": ["Dvorak Motorsports", "Bismarck", "ND"],
+    "TOMS'S RIVER MARINE AND MOTORSPORTS": ["Toms River Marine & Motorsports", "Toms River", "NJ"],
+    "PS CO4, LLC ELWAY POWERSPORTS OF LINCOLN": ["Elway Powersports of Lincoln", "Lincoln", "NE"],
+    "ST HILAIRE MOTORSPORTS OF MILFORD": ["St. Hilaire Motorsports of Milford", "Milford", "NH"],
+    "ST HILAIRE MOTORSPORTS": ["St. Hilaire Motorsports", "Barrington", "NH"],
+    "BOBBY JS YAMAHA": ["Bobby J's Yamaha", "Albuquerque", "NM"],
+    "395 MOTORSPORTS": ["395 Motorsports", "Carson City", "NV"],
+  },
   showNeeds: true,                           // home page "What dealers are waiting on" (false hides it)
   weather: { lat: 35.3859, lon: -94.3985, place: "Fort Smith" },
   // Dashboard names for the model groups on CFMoto's item list. A group not listed here shows as it is on the list.

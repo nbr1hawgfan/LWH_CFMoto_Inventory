@@ -54,6 +54,7 @@
           <button class="tab" data-tab="calendar" role="tab"><span>Calendar</span></button>
           <button class="tab" data-tab="items" role="tab"><span>Models</span></button>
           <button class="tab" data-tab="baymap" role="tab"><span>Bay map</span></button>
+          <button class="tab" data-tab="dealers" role="tab"><span>Dealers</span></button>
         </div>
         <div class="more">
           <button class="more-btn more-d" type="button" aria-expanded="false">More</button>
@@ -86,7 +87,7 @@
           <button type="button" class="btn ico" data-scan-ask hidden>Scan</button><button type="button" class="btn ico" data-mic hidden>Speak</button>
           <button id="dqBtn" class="btn primary">Ask</button>
         </div>
-        <div class="hello-ex" id="homeEx"><button type="button" data-ask="How many open orders do we show for the Z10-4 (4 door)?">Open orders for the Z10-4</button><button type="button" data-ask="What are we short?">What are we short?</button><button type="button" data-ask="How many shipped last week?">Shipped last week</button><button type="button" data-ask="What is arriving next week?">Arriving next week</button></div>
+        <div class="hello-ex" id="homeEx"><button type="button" data-tab-go="dealers">Dealer map</button><button type="button" data-ask="How many open orders do we show for the Z10-4 (4 door)?">Open orders for the Z10-4</button><button type="button" data-ask="What are we short?">What are we short?</button><button type="button" data-ask="How many shipped last week?">Shipped last week</button><button type="button" data-ask="What is arriving next week?">Arriving next week</button></div>
         <p class="tips" id="dashTips" hidden></p>
       </section>
       <section class="ship-hero" id="ship">
@@ -434,6 +435,21 @@
       <div class="bm-bar"><div class="seg" id="bmSites"></div><input id="bmQ" type="search" autocomplete="off" data-1p-ignore data-lpignore="true" data-nofill placeholder="Light up a model, color or serial" aria-label="Find units on the map"><button type="button" class="btn small" id="bmDemo" hidden></button><button type="button" class="btn small" id="bmEdit" hidden>Edit layout</button></div>
       <p class="bm-say" id="bmSay"></p><div class="paint" id="bmKey"></div>
       <div id="bmMap"></div><div id="bmBay" aria-live="polite"></div>
+    </section>
+
+    <!-- ============ Dealer map ============ -->
+    <section class="panel dm" id="tab-dealers" hidden>
+      <div class="dm-bar"><div class="seg" id="dmDays"><button type="button" class="seg-btn" data-d="30">Last 30 days</button><button type="button" class="seg-btn active" data-d="90">Last 90 days</button><button type="button" class="seg-btn" data-d="0">All dates</button></div>
+        <select id="dmModel" aria-label="Model"></select><select id="dmShow" aria-label="Which dealers"><option value="all">Every dealer</option><option value="got">Received units</option><option value="wait">Waiting on an open order</option></select>
+        <button type="button" class="btn primary" id="dmPlay">Play the rollout</button></div>
+      <div class="dm-wrap">
+        <div class="dm-map" id="dmMap"><svg id="dmSvg" viewBox="0 0 975 610" role="group" aria-label="Map of CFMOTO dealers"><g id="dmG"><g id="dmStates"></g><g id="dmArcs"></g><g id="dmPins"></g></g></svg>
+          <div class="dm-tip" id="dmTip" hidden></div><div class="dm-clock" id="dmClock" hidden><b></b><span></span></div>
+          <div class="dm-zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">-</button><button type="button" data-z="all">Whole US</button></div>
+          <div class="dm-key"><span><i class="got"></i>Received units</span><span><i class="both"></i>Received, more on order</span><span><i class="wait"></i>First order still open</span></div></div>
+        <div class="dm-side" id="dmSide" aria-live="polite"></div>
+      </div>
+      <p class="fine" id="dmFine"></p>
     </section>
 
     <!-- ============ Training ============ -->
@@ -1044,6 +1060,7 @@
 <script src="training-core.js"></script>
 <script src="hub.js"></script>
 <script src="voice.js"></script>
+<script src="dealers.js"></script>
 <script src="training.js"></script>
 <script src="tools/distance.js"></script>
 <script src="tools/tools.js"></script>

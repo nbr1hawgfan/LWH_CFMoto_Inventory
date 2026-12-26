@@ -101,7 +101,11 @@ PINs are exactly 6 digits and unique within the app; there is always at least on
 
 Backend: edge function `cfmoto-hub` (`verify_jwt` off) + `supabase/sql/10_hub.sql`. Both only add; `customer-app-v3` is untouched.
 
+## Dealer map (5.2)
+`dealers.js` draws it. `geo/us-map.json` is the state outlines (us-atlas, public Census data, ISC license), `geo/places.json` is city and ZIP locations (zipcodes, BSD license), so no map service, key or cost. A pin sits on the delivery city on the order; if the city isn't in the list, on the ZIP. Loads from before the orders list use `config.js` > `dealerCities`.
+
 ## Version
+5.2.0 (2026-12-26): Dealer map with pins, unit line-ups by model and color, and Play the rollout. "Play Logistics" (how phones hear it) works as "Hey Logistics". Ask knows "what models are we out of". The Home map now counts units the same way as Ask and the dealer map, so the totals agree.
 5.1.0 (2026-12-26): "Hey Logistics" (`voice.js`): speak a question and the app answers out loud, with a little small talk. Uses the browser's own speech, so it costs nothing. Talk back and Hands-free switches on the Ask page; Hands-free is off by default and not offered on iPhone or iPad.
 5.0.1 (2026-12-26): Ask keeps only the newest answer open, folds earlier ones to a line, and has Clear answers and Remove. Spoken model names ("you 10", "z ten dash four") are understood.
 5.0.0 (2026-12-26): Ask, shipment velocity by model, calendar, bay map, Warehouse Tools, load securement training and sign-off, barcode scan to look up a unit.

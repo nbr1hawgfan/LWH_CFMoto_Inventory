@@ -22,7 +22,7 @@
     if (H.wait) return H.wait;
     H.wait = (async () => {
       const [raw, orders] = await Promise.all([call("data"), S.features.open_orders ? api("orders") : null]);
-      H.raw = raw; H.orders = orders; H.B = X.build(raw, orders, (S.dash && S.dash.item_master) || [], cfg.typeNames); H.at = Date.now(); return H.B;
+      H.raw = raw; H.orders = orders; H.B = X.build(raw, orders, (S.dash && S.dash.item_master) || [], cfg.typeNames, cfg.dealerCities); H.at = Date.now(); return H.B;
     })();
     try { return await H.wait; } finally { H.wait = null; }
   }
@@ -68,7 +68,7 @@
       <div class="ans-top${a.art ? " has-art" : ""}"><div class="say"><b class="big${String(a.big).length > 6 ? " sm" : ""}">${esc(a.big)}</b><p><strong>${esc(a.say)}</strong></p>${a.more ? `<p>${esc(a.more)}</p>` : ""}${a.stamp && H.B.uploaded ? `<p class="fine">Orders are from the list uploaded ${esc(A.fmtStamp(H.B.uploaded))}.</p>` : ""}</div>${a.art ? `<div class="ans-art">${U.svg(a.art.art, a.art.c)}</div>` : ""}</div>
       ${a.marks && a.marks.length ? `<div class="mk">${a.marks.slice(0, 12).map((r) => `<div><span>${esc(r.name)}, ${esc(X.nice(r.c))}</span>${marks([r])}</div>`).join("")}</div>` : ""}
       ${a.story ? story(a.story) : ""}<div class="ans-t">${table(a.table)}</div>
-      <div class="ans-act"><button type="button" class="btn small" data-copy>Copy this answer</button>${a.table && a.table.rows.length > 1 ? '<button type="button" class="btn small" data-xl>Export to Excel</button>' : ""}${bol ? `<button type="button" class="btn small" data-bol="${esc(a.bol)}">Signed BOL</button>` : ""}${ph ? `<button type="button" class="btn small" data-ph="${esc(a.photos)}">Dock photos</button>` : ""}${a.go ? `<button type="button" class="btn small" ${a.go.tab ? `data-go="${a.go.tab}"` : `data-inv="${esc(a.go.find)}"`}>${esc(a.go.label)}</button>` : ""}</div>
+      <div class="ans-act"><button type="button" class="btn small" data-copy>Copy this answer</button>${a.table && a.table.rows.length > 1 ? '<button type="button" class="btn small" data-xl>Export to Excel</button>' : ""}${bol ? `<button type="button" class="btn small" data-bol="${esc(a.bol)}">Signed BOL</button>` : ""}${ph ? `<button type="button" class="btn small" data-ph="${esc(a.photos)}">Dock photos</button>` : ""}${a.go ? `<button type="button" class="btn small" ${a.go.map ? "data-map" : a.go.tab ? `data-go="${a.go.tab}"` : `data-inv="${esc(a.go.find)}"`}>${esc(a.go.label)}</button>` : ""}</div>
       <p class="fine read">I read that as: ${a.read.map(esc).join(" · ")}</p>
       ${a.next && a.next.length ? `<div class="follow">${a.next.map((n) => `<button type="button" class="chip" data-follow="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}</article>`;
   }
@@ -100,6 +100,7 @@
     const el = e.target.closest("button"), art = e.target.closest(".ans"); if (!el || !art) return; const a = log.get(+art.dataset.id), d = el.dataset;
     if ("fold" in d) return fold(art, !art.classList.contains("folded"));
     if ("x" in d) { log.delete(+art.dataset.id); art.remove(); if (H.prev === a) H.prev = null; if (!$("askOut").children.length) return clearAsk(); const f = $("askOut").firstElementChild; fold(f, false); return tidy(); }
+    if ("map" in d) return window.DealerMap.open(a.go.map);
     if (d.ask) return ask(d.ask); if (d.follow) return ask(d.follow, a); if (d.inv != null) return runSearch(d.inv); if (d.go) return showTab(d.go);
     if (d.bay) { M.pick = d.bay; return showTab("baymap"); } if (d.bol) return window.Bols.forRef(d.bol); if (d.ph) return window.DockPhotos.show(d.ph, "Dock photos · " + d.ph);
     if ("all" in d) { el.parentNode.innerHTML = table(a.table, true); return; }
@@ -234,12 +235,13 @@
   window.LWHToolClear = window.LWHToolClear || {}; window.LWHToolClear.loadbuilder = () => { Object.keys(LB).forEach((k) => (LB[k] = 0)); $("lbRows").innerHTML = ""; loadBuilder(H.B); };
 
   /* ---------- wiring ---------- */
-  const DRAW = { ask: examples, items: models, calendar, baymap: bayMap, tools: loadBuilder };
+  const DRAW = { dealers: (B) => window.DealerMap.show(B), ask: examples, items: models, calendar, baymap: bayMap, tools: loadBuilder };
   async function show(name) {
     if (name === "ask" && innerWidth > 1000) setTimeout(() => $("askQ").focus({ preventScroll: true }), 30);
     if (!DRAW[name]) return; const slow = !H.B; if (slow) busy(true, "Loading");
     try { const B = await data(); if (S.tab === name) DRAW[name](B); } catch (e) { fail(e); } finally { if (slow) busy(false); }
   }
-  async function home() { hello(H.B); try { hello(await data()); } catch { $("brief").textContent = ""; } }
-  window.Hub = { ask, show, home, call, data, reset: () => { Object.assign(H, { B: null, raw: null, at: 0, prev: null }); $("askOut").innerHTML = ""; log.clear(); tidy(); } };
+  async function home() { hello(H.B); try { const B = await data(); hello(B); if (window.MotoLook) window.MotoLook.units(B); } catch { $("brief").textContent = ""; } }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab-go]"); if (b) showTab(b.dataset.tabGo); });
+  window.Hub = { xl, ask, show, home, call, data, reset: () => { Object.assign(H, { B: null, raw: null, at: 0, prev: null }); $("askOut").innerHTML = ""; log.clear(); tidy(); } };
 })();

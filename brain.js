@@ -30,7 +30,10 @@
   const STATES = { AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming" };
 
   /* ---------- build ---------- */
-  function build(raw, orders, master, typeNames) {
+  /* a dealer's name with the typing differences taken out, and how many letters apart two names are */
+  const plainName = (s) => up(s).replace(/&/g, " AND ").replace(/['\u2019.]/g, "").replace(/\b(LLC|INC|CO|THE)\b/g, " ").replace(/MOTOSPORT/g, "MOTORSPORT").replace(/POWER SPORT/g, "POWERSPORT").replace(/[^A-Z0-9]+/g, " ").trim();
+  const apart = (a, b) => { if (Math.abs(a.length - b.length) > 1) return 9; const p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let q = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, q + (a[i - 1] !== b[j - 1])); q = t; } } return p[b.length]; };
+  function build(raw, orders, master, typeNames, cities) {
     const M = new Map((master || []).map((m) => [up(m.item_number), m]));
     const T = new Map(TYPES.map((t) => [t.group, { ...t, name: (typeNames || {})[t.group] || t.group }]));
     (master || []).forEach((m) => { if (!T.has(m.model_group)) T.set(m.model_group, { key: m.model_group, group: m.model_group, name: (typeNames || {})[m.model_group] || m.model_group, short: m.model_group, art: "utility2", re: null }); });
@@ -50,9 +53,14 @@
     });
     const lines = (orders && orders.lines) || [], byRef = group(lines, (l) => refBase(l.arcbest_ref));
     lines.forEach((l) => { if (l.load_id && !byRef.has(up(l.load_id))) byRef.set(up(l.load_id), lines.filter((x) => up(x.load_id) === up(l.load_id))); });
+    // loads that shipped before the orders list began: same dealer on a later order (one letter off at most), else config.js > dealerCities
+    const known = new Map(); lines.forEach((l) => { const n = plainName(l.dealer); if (n && !known.has(n)) known.set(n, l); });
+    const knownList = [...known], same = new Map(), looked = new Map(Object.entries(cities || {}).map(([n, c]) => [plainName(n), c]));
+    const byName = (to) => { const n = plainName(to); if (!n) return null; if (!same.has(n)) { const c = looked.get(n), h = known.get(n) || (n.length > 11 && (knownList.find(([x]) => apart(n, x) <= 1) || [])[1]);
+      same.set(n, h ? { dealer: h.dealer, city: h.city, state: h.state, zip: h.zip } : c ? { dealer: c[0], city: c[1], state: c[2], zip: "" } : null); } return same.get(n); };
     const outs = [...lastOut.values()].map((t) => {
-      const o = byRef.get(refBase(t.ref)) || [], hit = o.find((l) => up(l.item_number) === up(t.item)) || o[0], a = firstIn.get(k(t));
-      return { ...t, dealer: hit ? hit.dealer : tc(t.to), state: hit ? up(hit.state) : "", city: hit ? hit.city : "", order: hit ? hit.order_no : "", inD: a ? a.d : "", inRef: a ? a.ref : "", inFrom: a ? a.shipper : "" };
+      const o = byRef.get(refBase(t.ref)) || [], hit = o.find((l) => up(l.item_number) === up(t.item)) || o[0], a = firstIn.get(k(t)), w = hit || byName(t.to);
+      return { ...t, dealer: w ? w.dealer : tc(t.to), state: w ? up(w.state) : "", city: w ? w.city : "", zip: w ? w.zip || "" : "", order: hit ? hit.order_no : "", inD: a ? a.d : "", inRef: a ? a.ref : "", inFrom: a ? a.shipper : "" };
     }).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
     const ins = [...firstIn.values()].sort((a, b) => (a.d < b.d ? 1 : -1));
     const open = lines.filter((l) => Number(l.open_qty) > 0).map((l) => { const m = item(l.item_number); return { ...l, n: Number(l.open_qty), g: m.g || l.model_group || "", ca: m.ca, color: m.c || colorIn(l.model) }; });
@@ -174,6 +182,7 @@
   /* ---------- answering ---------- */
   /* what speech-to-text writes for the model names: "you 10", "z ten dash four", "u10 excel" */
   const heard = (q) => q.replace(/\b(?:you|yew|u)[\s-]*(?:10|ten)\b/g, "u10").replace(/\b(?:z|zee|zed)[\s-]*(?:10|ten)\b/g, "z10")
+    .replace(/\b(?:home|carl|car|call|karma?|karl)\s+(?:alone|malone)\b/g, "karl malone")
     .replace(/\bu10[\s-]*(?:excel|x[\s.]?l|extra large)\b/g, "u10 xl").replace(/\bz10[\s-]*(?:dash|hyphen)?[\s-]*(?:4|four|for)\b(?=\s*(?:door|seat|\?|$|unit|on|in|are|is|do|does|fit|ship|weigh|order))/g, "z10-4");
   function ask(raw, B, prev, follow) {
     raw = String(raw || "").trim(); let q = " " + raw.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ") + " ";
@@ -186,7 +195,7 @@
 
     const has = (re) => re.test(q);
     const upcoming = has(/\bcoming\b|\bbooked\b|\bscheduled?\b|\bpick-?ups?\b|\bappointments?\b|\bexpect|\btomorrow\b|\bnext (week|\d)|\bnext (pick|load|truck|inbound|outbound)|\bwill\b|\barriving\b|\bupcoming\b|\bgoing out\b|\bdue\b|\bon the way\b|\b(is|are|'s) (shipping|leaving|going)\b/);
-    let intent = has(/\bvelocity\b|\bpace\b|\bhow fast\b|\brates?\b|\bper (ship |shipping |work )?day\b|\brun out\b|\bdays of (stock|supply|inventory)\b|\bbest sell|\bmost popular\b|\btop (model|sell)|\bfastest\b|\bslowest\b|\bships? the most\b|\bmoving\b/) ? "velocity"
+    let intent = has(/\b(zero|no|without|0)\b[^?]*\b(inventory|stock|units?|on hand)\b|\bout of( stock)?\b|\bsold out\b/) && !has(/\border|\bship/) ? "out" : has(/\bvelocity\b|\bpace\b|\bhow fast\b|\brates?\b|\bper (ship |shipping |work )?day\b|\brun out\b|\bdays of (stock|supply|inventory)\b|\bbest sell|\bmost popular\b|\btop (model|sell)|\bfastest\b|\bslowest\b|\bships? the most\b|\bmoving\b/) ? "velocity"
       : has(/\bweigh|\bhow (big|long|tall|wide|heavy) (is|are|does)\b|\bdimensions?\b|\bcrate size\b|\bcubes?\b|\bcubic\b/) ? "size"
       : has(/\bfit\b|\bper (truck|trailer|load)\b|\bon (a|one|each) (truck|trailer)\b/) ? "fit"
       : has(/\benough\b|\bshort(age|ages)?\b|\bwaiting (on|for)\b|\bbehind\b|\bback-?order|\bneed(ed)?\b|\bowe\b/) ? "short"
@@ -223,7 +232,7 @@
     if (intent === "onhand" && (f.dealers || f.state)) intent = "shipped";
     const a = ANSWERS[intent](f, B, q); if (a.no) a.say = a.say.replace(/\) and (?=[UZ]10)/g, ") or "); a.intent = intent; a.f = f; a.q = raw; a.read = readBack(intent, f, B); return a;
   }
-  const NAMES = { who: "who received units", bay: "one bay", velocity: "how fast units ship", size: "crate size and weight", fit: "units per trailer", short: "what orders are waiting on", available: "units not on an order", oldest: "longest on the floor", dwell: "days in the building", orders: "open orders",
+  const NAMES = { out: "models with none on hand", who: "who received units", bay: "one bay", velocity: "how fast units ship", size: "crate size and weight", fit: "units per trailer", short: "what orders are waiting on", available: "units not on an order", oldest: "longest on the floor", dwell: "days in the building", orders: "open orders",
     upcoming: "booked at the dock", received: "units received", shipped: "units shipped", where: "bays", onhand: "units on hand", day: "one day at the dock" };
   const what = (f, B) => { const n = f.g.map((g) => (B.types.get(g) || {}).name || g); const w = [f.c.map(nice).join(" or "), f.item || n.join(" and "), ].filter(Boolean).join(" "); const x = f.ca === true ? "California-only" : f.ca === false ? "49-state" : ""; return [x, w].filter(Boolean).join(" "); };
   const readBack = (i, f, B) => [NAMES[i], what(f, B), f.dates ? f.dates.label : "", f.dealers ? f.dealers.slice(0, 2).join(", ") + (f.dealers.length > 2 ? ` and ${f.dealers.length - 2} more` : "") : "", f.state ? STATES[f.state] : ""].filter(Boolean);
@@ -239,6 +248,12 @@
   const since = (B) => `since ${fd(B.first)}`;
 
   const ANSWERS = {
+    out(f, B) {
+      const all = [...group([...B.master.values()].map((m) => ({ ...B.item(m.item_number), color: B.item(m.item_number).c })).filter((x) => x.g && test({ ...f, dealers: null, state: null, ca: null })(x)), (x) => x.g + "|" + x.color).keys()].map((k) => { const [g, c] = k.split("|"), is = (x) => x.g === g && x.color === c; return { g, c, h: B.inv.filter(is).length, o: sum(B.open.filter(is), (l) => l.n), last: (B.ins.find(is) || {}).d }; });
+      const z = all.filter((x) => !x.h).sort((a, b) => b.o - a.o);
+      return { big: nf(z.length), say: z.length ? `of ${nf(all.length)} model and color choices ${z.length === 1 ? "has" : "have"} no units on hand.` : "Every model and color has units on hand.", more: z.length && z[0].o ? `The most wanted is ${(B.types.get(z[0].g) || {}).name} in ${nice(z[0].c)}, with ${u(z[0].o)} on order.` : "",
+        table: z.length ? { head: ["Model", "Color", "On order", "Last received"], num: [2], rows: z.map((x) => [(B.types.get(x.g) || {}).name || x.g, nice(x.c), x.o, x.last ? fds(x.last) : "None yet"]) } : null, next: ["What are we short?", "What is arriving next week?"], stamp: true };
+    },
     who(f, B, q) {
       const r = B.outs.filter(test(f)).filter(inDates(f)), st = /\bstates?\b/.test(q), rows = [...group(r, (x) => (st ? STATES[x.state] || "Not recorded" : x.dealer || "Not recorded"))].sort((a, b) => b[1].length - a[1].length), t = rows[0];
       return { big: nf(rows.length), say: rows.length ? `${rows.length === 1 ? (st ? "state" : "dealer") : st ? "states" : "dealers"} received ${thing(f, B, 2)}${f.dates ? dayWord(f) : " " + since(B)}.` : `Nothing shipped${f.dates ? dayWord(f) : ""}.`, no: !rows.length, more: t ? `${t[0]} received the most: ${nf(t[1].length)}.` : "",
@@ -283,6 +298,7 @@
       return { big: when && last ? fds(last.d) : nf(r.length), say: r.length ? (when ? `is the last time ${thing(f, B, 2)} shipped${to(f)}. ${u(r.length)} went${tot}.` : `${thing(f, B, r.length)} shipped${to(f)}${tot}.`) : `No ${thing(f, B, 2)} shipped${to(f)}${tot}.`, no: !r.length,
         more: r.length ? `${pl(loads, "load")}, ${pl(dl.size, "dealer")}.${f.dates && f.dates.from === f.dates.to ? "" : ` Last one left ${fdw(last.d)}.`}${op ? ` ${u(op)} still on order.` : ""}` : op ? `${u(op)} on order.` : f.dates && f.dates.from < B.first ? `Records here start ${fd(B.first)}.` : "",
         marks: byModel(r, B), table: r.length ? { head: ["Date", "Dealer", "Units", "Load"], num: [2], rows: [...group(r, (x) => x.d + "|" + refBase(x.ref))].map(([k, a]) => [fds(a[0].d), (a[0].dealer || "Not recorded") + (a[0].state ? `, ${a[0].state}` : ""), a.length, { ask: refBase(a[0].ref) }]) } : null,
+        go: r.length && (f.dealers || f.state) ? { label: "See it on the map", map: f.dealers ? { dealers: f.dealers } : { state: f.state } } : null,
         next: f.dealers ? ["What do they still have on order?", "How many shipped last week?"] : ["What about last week?", "Which model ships the most?"] };
     },
     received(f, B) {
@@ -367,5 +383,5 @@
     return { big: nf(ids.length), say: "numbers looked up.", read: ["a list of numbers"], table: { head: ["Number", "What we found"], num: [], rows: ids.map((h) => { const a = h.kind === "unit" ? unitAnswer(h, B) : h.kind === "load" ? loadAnswer(h, B) : h.kind === "item" ? { say: `${B.inv.filter((x) => up(x.item) === h.t).length} on hand.` } : noId(h, B); return [h.kind === "none" ? h.t : { ask: h.t }, h.kind === "none" ? "Not in our records" : `${a.big && h.kind !== "item" ? a.big + ". " : ""}${a.say}`]; }) } };
   }
 
-  root.Brain = { build, ask, velocity, TYPES, COLORS, STATES, TRAILER, nice, iso, add, D, fd, fds, fdw, nf, pl, clock, group, sum, refBase, tc, up };
+  root.Brain = { build, plainName, ask, velocity, TYPES, COLORS, STATES, TRAILER, nice, iso, add, D, fd, fds, fdw, nf, pl, clock, group, sum, refBase, tc, up };
 })(typeof window !== "undefined" ? window : globalThis);
