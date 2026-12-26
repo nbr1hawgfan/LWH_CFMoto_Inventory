@@ -203,6 +203,7 @@
       : has(/\bbays?\b|\bwhere\b/) ? "where"
       : has(/\bon hand\b|\bin stock\b|\bstock\b|\bhave\b|\binventory\b|\bhow many\b|\bstill\b|\bon the floor\b|\bleft\b|\bgot\b/) ? "onhand" : null;
     const f = { g: ids.length ? [] : readModels(q), c: readColors(q), item: ids.length ? ids[0].t : null };
+    if (f.g.length && f.c.length > 1) { const own = f.c.filter((c) => [...B.master.values()].some((m) => { const i = B.item(m.item_number); return f.g.includes(i.g) && i.c === c; })); if (own.length) f.c = own; }   // "U10 in blue" is Twilight; Zephyr only comes on the Z10
     f.dates = readDates(q, B, intent === "upcoming" || (intent === "orders" && upcoming));
     f.dealers = readDealer(q, B);
     f.state = f.dealers ? null : readState(raw, q);
@@ -220,7 +221,7 @@
     if (!intent) intent = f.dealers || f.state ? "shipped" : f.dates ? "day" : some ? "onhand" : null;
     if (!intent) return { none: true, q: raw };
     if (intent === "onhand" && (f.dealers || f.state)) intent = "shipped";
-    const a = ANSWERS[intent](f, B, q); a.intent = intent; a.f = f; a.q = raw; a.read = readBack(intent, f, B); return a;
+    const a = ANSWERS[intent](f, B, q); if (a.no) a.say = a.say.replace(/\) and (?=[UZ]10)/g, ") or "); a.intent = intent; a.f = f; a.q = raw; a.read = readBack(intent, f, B); return a;
   }
   const NAMES = { who: "who received units", bay: "one bay", velocity: "how fast units ship", size: "crate size and weight", fit: "units per trailer", short: "what orders are waiting on", available: "units not on an order", oldest: "longest on the floor", dwell: "days in the building", orders: "open orders",
     upcoming: "booked at the dock", received: "units received", shipped: "units shipped", where: "bays", onhand: "units on hand", day: "one day at the dock" };

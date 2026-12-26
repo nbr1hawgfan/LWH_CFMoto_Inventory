@@ -60,6 +60,7 @@
   function tidy() { const n = $("askOut").children.length; $("askTools").hidden = !n; $("askCount").textContent = n > 1 ? `Newest answer first. ${plural(n - 1, "earlier question")} below.` : ""; }
   function clearAsk() { $("askOut").innerHTML = ""; log.clear(); H.prev = null; H.noted = ""; tidy(); $("askQ").value = ""; $("askQ").focus({ preventScroll: true }); window.scrollTo(0, 0); }
   function card(a, id) {
+    if (a.chat) return `<article class="ans" data-id="${id}">${top(a)}<div class="say"><b class="big sm">${esc(a.say)}</b></div></article>`;
     if (a.none) return `<article class="ans" data-id="${id}">${top(a)}<div class="say"><b class="big sm">I didn't catch that one.</b><p>Try naming a model, color, dealer, state, date, serial number or load number. You can also search the inventory list for it.</p></div>
         <div class="ans-act"><button type="button" class="btn small" data-inv="${esc(a.q)}">Search inventory for this</button></div></article>`;
     const bol = a.bol && window.Bols && window.Bols.on(), ph = a.photos && window.DockPhotos && window.DockPhotos.on();
@@ -73,20 +74,22 @@
   }
   const log = new Map();
   async function ask(q, follow) {
-    q = String(q || "").trim(); if (!q) { showTab("ask"); return; }
+    q = String(q || "").trim(); if (!q) { showTab("ask"); return null; }
+    const c = window.Voice && window.Voice.chat(q); if (window.Voice) q = window.Voice.strip(q) || q;      // "Hey Logistics, ..." works typed too
     if (S.tab !== "ask") showTab("ask");
     $("askQ").value = "";
     if (!H.B) busy(true, "Looking that up");
     try {
-      const B = await data(), a = X.ask(q, B, follow || H.prev, !!follow); a.q = q;
+      const B = await data(), a = c ? { chat: true, big: "", say: c.say } : X.ask(q, B, follow || H.prev, !!follow); a.q = q;
       const id = ++H.seq; log.set(id, a); if (a.f) H.prev = a;
       [...$("askOut").children].forEach((x) => fold(x, true));       // only the newest answer stays open
       $("askOut").insertAdjacentHTML("afterbegin", card(a, id)); $("askExWrap").classList.add("small");
       while ($("askOut").children.length > 25) $("askOut").lastElementChild.remove();
       tidy();
       $("askOut").firstElementChild.scrollIntoView({ block: "nearest" }); window.scrollTo(0, 0);
-      note(a.none ? "miss" : "ask", q);
-    } catch (e) { fail(e); } finally { busy(false); }
+      if (!c) note(a.none ? "miss" : "ask", q);
+      return a;
+    } catch (e) { fail(e); return null; } finally { busy(false); }
   }
   function xl(name, tabs) {
     if (!A.xlsxReady()) return; const wb = XLSX.utils.book_new();
@@ -107,14 +110,6 @@
   document.addEventListener("click", (e) => { const b = e.target.closest("#askEx [data-ask],#homeEx [data-ask]"); if (b) ask(b.dataset.ask); });
   $("askClear").onclick = clearAsk;
   $("askForm").onsubmit = (e) => { e.preventDefault(); ask($("askQ").value); };
-  /* the phone's or computer's own speech-to-text, where it has one */
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  document.querySelectorAll("[data-mic]").forEach((b) => {
-    b.hidden = !SR; if (!SR) return;
-    b.onclick = () => { const r = new SR(); r.lang = "en-US"; r.onstart = () => b.classList.add("on"); r.onend = () => b.classList.remove("on");
-      r.onerror = (x) => { if (x.error === "not-allowed") toast("Allow the microphone for this site to ask out loud."); }; r.onresult = (x) => ask(x.results[0][0].transcript); r.start(); };
-  });
-
   /* ---------- models: how fast each one ships ---------- */
   const V = { from: null, to: null, days: "all", color: {}, v: null };
   function range(B) {
