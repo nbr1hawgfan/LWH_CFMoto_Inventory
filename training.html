@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#001A21"><meta name="robots" content="noindex, nofollow">
+<title>Load securement training</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="cfmoto.css"><link rel="stylesheet" href="hub.css">
+<script src="config.js"></script>
+</head>
+<body class="train-page">
+<header class="title-bar"><h1>Load securement training</h1><p class="as-of">Logistics Warehouse, Inc., for CFMOTO vehicles</p></header>
+<main class="page"><div id="watch"><p class="info">Loading</p></div></main>
+<script src="training-core.js"></script>
+<script>
+/* No PIN: temps don't have one. The link's key only lets someone see the video and send in one signed form; it reads nothing back. */
+(function () {
+  "use strict";
+  var el = document.getElementById("watch"), key = (/k=([0-9a-f]{32})/.exec(location.hash) || [])[1];
+  async function call(action, body) {
+    var r; try { r = await fetch(APP_CONFIG.hubApi, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ action: action, key: key }, body)) }); } catch (e) { throw new Error("Can't reach the server. Check your connection and try again."); }
+    var d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.error || "Something went wrong. Please try again."); return d;
+  }
+  if (!key) { el.innerHTML = "<h2>This link is missing its code</h2><p>Scan the QR code on the training poster again, or ask your supervisor.</p>"; return; }
+  call("training_open").then(function (r) { VTT.mount(el, { training: r.training, next: "Next person", sign: function (x) { return call("training_sign_open", x); } }); })
+    .catch(function (e) { el.innerHTML = "<h2>This link isn't working</h2><p></p>"; el.querySelector("p").textContent = e.message; });
+})();
+</script>
+</body>
+</html>

@@ -141,10 +141,11 @@
     busy(true, "Loading inventory");
     try {
       await loadDashboard();
+      if (window.Hub) { window.Hub.reset(); window.Hub.home(); }
       if (S.features.cycle_counts && window.Counts) window.Counts.summary();
       if (window.Bols) await window.Bols.init();
       const hashTab = (location.hash || "").replace("#", "");
-      showTab(["inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users"].includes(hashTab) ? hashTab : "dashboard");
+      showTab(["inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "tools", "training"].includes(hashTab) ? hashTab : "dashboard");
     } catch (e) { fail(e); }
     finally { busy(false); }
   }
@@ -775,9 +776,10 @@
     if (name === "orders" && !S.features.open_orders) name = "dashboard";
     if (name === "users" && S.role !== "admin") name = "dashboard";
     if (name === "bols" && !bolOn()) name = "dashboard";
+    if (S.tab === "training" && name !== "training" && window.Training) window.Training.leave();   // stops the video
     S.tab = name;
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-    ["dashboard", "inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users"].forEach((t) => ($("tab-" + t).hidden = t !== name));
+    ["dashboard", "inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "tools", "training"].forEach((t) => ($("tab-" + t).hidden = t !== name));
     try { history.replaceState(null, "", name === "dashboard" ? location.pathname : "#" + name); } catch { /* ignore */ }
     if (name === "inventory" && !S.lastSearch) search(1);
     if (name === "transactions" && !S.tx) loadTx(false);
@@ -787,6 +789,8 @@
     if (name === "orders" && window.Orders) window.Orders.show();
     if (name === "bols") window.Bols.show();
     if (name === "users" && window.Users) window.Users.show();
+    if (name === "training" && window.Training) window.Training.show();
+    if (window.Hub) window.Hub.show(name);                 // Ask, Models, Calendar, Bay map, Load Builder (hub.js)
     window.scrollTo(0, 0);
   }
 
@@ -810,8 +814,9 @@
 
   // dashboard search + top items
   attachSuggest($("dq"), $("dqSuggest"), (v) => runSearch(v));
-  $("dqBtn").onclick = () => runSearch($("dq").value.trim());
-  $("dq").addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch($("dq").value.trim()); });
+  const askOrFind = () => { const v = $("dq").value.trim(); if (window.Hub) { $("dq").value = ""; $("dq").blur(); window.Hub.ask(v); } else runSearch(v); };
+  $("dqBtn").onclick = askOrFind;
+  $("dq").addEventListener("keydown", (e) => { if (e.key === "Enter") askOrFind(); });
   document.querySelectorAll("#dashCats, #dashOrigins, #dashAreas").forEach((el) => el.addEventListener("click", (e) => {
     const b = e.target.closest("[data-find]"); if (b && b.dataset.find) runSearch(b.dataset.find);
   }));
@@ -896,16 +901,69 @@
   $("txQ").addEventListener("input", () => { clearTimeout(txTimer); txTimer = setTimeout(renderTx, 200); });
   setRange(7);
 
+  /* ---------- camera barcode scanning (assets/js/scanner.js) ----------
+     Android: the phone's built-in reader. iPhone and the rest: ZXing (WebAssembly), the same engine as Offline Receiving.
+     keep: stay open for the next barcode (lists, cycle counts). A label held in view is read once. */
+  const SC = { cb: null, done: null, keep: false, last: "", lastAt: 0, n: 0, open: false };
+  const canCam = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.LWHScanner);
+  let audioCtx = null;
+  function beep(ok = true) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = ok ? 1250 : 330; g.gain.value = 0.12; o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + (ok ? 0.09 : 0.25));
+    } catch { /* no sound is fine */ }
+  }
+  function scanMsg(text, kind) { const m = $("scanMsg"); m.textContent = text; m.className = "scan-msg" + (kind ? " " + kind : ""); }
+  async function scan({ title = "Scan a barcode", keep = false, onCode, onDone } = {}) {
+    if (!canCam) return toast("This device can't use the camera here. Use a scanner or type it in.");
+    if (SC.open) stopScan(false);
+    Object.assign(SC, { cb: onCode, done: onDone, keep, last: "", lastAt: 0, n: 0, open: true });
+    $("scanTitle").textContent = title;
+    scanMsg(keep ? "Hold each barcode inside the box. Tap Done when finished." : "Hold the barcode inside the box.");
+    $("scanSheet").hidden = false; document.body.classList.add("scanning");
+    try { await window.LWHScanner.start($("scanBox"), gotCodes); }
+    catch (e) {
+      stopScan(false);
+      toast(e && e.name === "NotAllowedError" ? "Camera permission is off. Allow the camera for this site, or type the barcode."
+                                              : "The camera is not available. Use a scanner or type the barcode.", 5000);
+    }
+  }
+  function gotCodes(codes) {
+    const code = String((codes && codes[0]) || "").trim();
+    if (!code || !SC.open) return;
+    const now = Date.now(), held = code === SC.last && now - SC.lastAt < 2500;
+    SC.lastAt = now;
+    if (held) return;                       // same label still in the box
+    SC.last = code; SC.n++;
+    beep(); if (navigator.vibrate) navigator.vibrate(40);
+    const cb = SC.cb;
+    if (!SC.keep) stopScan(true); else scanMsg(`Read ${code}`, "ok");
+    if (cb) Promise.resolve().then(() => cb(code)).catch((e) => fail(e));
+  }
+  function stopScan(runDone = true) {
+    if (!SC.open) return;
+    SC.open = false;
+    if (window.LWHScanner) window.LWHScanner.stop();
+    $("scanSheet").hidden = true; document.body.classList.remove("scanning");
+    const done = SC.done, n = SC.n; SC.cb = SC.done = null;
+    if (runDone && done) done(n);
+  }
+  $("scanDone").onclick = () => stopScan(true);
+  document.querySelectorAll("[data-scan-ask]").forEach((b) => { b.hidden = !canCam; b.onclick = () => scan({ title: "Scan a unit's barcode", onCode: (c) => window.Hub && window.Hub.ask(c) }); });
+
   /* shared with counts.js */
   window.App = { S, $, esc, num, plural, fmtDate, fmtStamp, isoLocal, api, busy, toast, fail, openModal, closeModal,
                  confirmBox, sheet, xlsxReady, stamp, safeTab, showTab, runSearch, quoteIfNeeded, cfg: C,
-                 isLwh, unit, units, cap, allColumns, labelOf, showRow, signOut };
+                 isLwh, unit, units, cap, allColumns, labelOf, showRow, signOut,
+                 scan, scanMsg, stopScan, canCam };
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
   const saved = store.get();
   if (saved && saved.token) {
     Object.assign(S, { token: saved.token, name: saved.name, role: saved.role || "customer", features: saved.features || {}, config: saved.config || {} });
-    openApp();
+    document.addEventListener("DOMContentLoaded", openApp);   // once cfmoto.js, hub.js and the rest have loaded
   } else { $("login").hidden = false; $("pin").focus(); }
 })();

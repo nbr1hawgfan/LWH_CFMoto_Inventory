@@ -8,6 +8,9 @@ window.APP_CONFIG = {
   fileBase: "CFMoto",                        // Excel / PDF file names start with this
   api: "https://tjivcqxnkftujceumdtx.supabase.co/functions/v1/customer-app-v3",
   bolApi: "https://tjivcqxnkftujceumdtx.supabase.co/functions/v1/customer-bols",   // signed BOLs (own backend)
+  hubApi: "https://tjivcqxnkftujceumdtx.supabase.co/functions/v1/cfmoto-hub",   // Ask, Models, Calendar, Bay map, Training
+  // CFMOTO's approved unit photos, once they send them: "Z10-4|ZEPHYR BLUE": "photos/z104-zephyr.jpg". Until then the app shows our own drawings.
+  modelPhotos: {},
   showNeeds: true,                           // home page "What dealers are waiting on" (false hides it)
   weather: { lat: 35.3859, lon: -94.3985, place: "Fort Smith" },
   // Dashboard names for the model groups on CFMoto's item list. A group not listed here shows as it is on the list.
@@ -24,8 +27,7 @@ window.APP_CONFIG = {
   tag: { top: "item_number", top_label: "Item Number", bottom: "unique2",
          fields: ["item_description", "date_received", "bill_to_ref"], manual: true },
   hints: {
-    find: "Serial Number, Bill-To Ref, item, color, Control #, bay...",
-    tips: 'Paste a list of Serial Numbers or Bill-To Refs to look them all up at once. Try <code>color:black</code>, <code>ref:LD92</code>, <code>origin:</code> or <code>bay:A0*</code>.',
+    find: "Ask about a unit, model, order, dealer or date",
     filters: '<strong>Field filters:</strong> <code>sn:</code> (Serial Number) <code>ref:</code> (Bill-To Ref) <code>color:</code> <code>item:</code> <code>desc:</code> <code>origin:</code> (shipped from) <code>bay:</code> <code>ctrl:</code> (Control #) <code>rcv:</code> (INV receipt)'
   }
 };

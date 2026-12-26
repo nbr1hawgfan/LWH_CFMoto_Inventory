@@ -88,7 +88,21 @@ needs-a-load list, where an LWH user picks the load. A file name is copied once;
 Customer (inventory, history, tags, count results), LWH (also runs cycle counts), Admin (also the Users tab).
 PINs are exactly 6 digits and unique within the app; there is always at least one admin.
 
+## Ask, Models, Calendar, Bay map, Tools, Training (5.0)
+| Piece | Where |
+|---|---|
+| Ask | `brain.js` reads a question by matching words (models, colors, dates, dealers, states, serials, 801 / CFM / order numbers) and answers from the data. No AI, nothing leaves our server. `hub.js` draws it. Questions show in Users > Recent activity |
+| Models | Units shipped per shipping day (a day when at least one load left) by model and color, any dates. Drawings are ours (`units.js`); CFMOTO's photos go in `config.js` > `modelPhotos` |
+| Counting | The saved history keeps loads the WMS undid and re-shipped. `brain.js` counts each unit once: its last shipment, its first arrival |
+| Calendar | Units in and out by day, plus loads booked in the dock appointment app |
+| Bay map | Hwy 45 from the WMS bays. Zero Street from the layout LWH / admins type in (aisles, bays, units per bay, warehouse code), saved for everyone |
+| Tools | Carswell's Warehouse Tools plus a Load Builder on CFMOTO's crate sizes (630 in. usable on a 53 ft van) |
+| Training | Watch the securement video, sign, and the app fills CFMOTO's own PDF (`assets/forms/vtta-form.pdf`, Form VTTA 20261104). `training.html#k=...` is the no-PIN page for the dock and temps |
+
+Backend: edge function `cfmoto-hub` (`verify_jwt` off) + `supabase/sql/10_hub.sql`. Both only add; `customer-app-v3` is untouched.
+
 ## Version
+5.0.0 (2026-12-26): Ask, shipment velocity by model, calendar, bay map, Warehouse Tools, load securement training and sign-off, barcode scan to look up a unit.
 4.0.1 (2026-12-25): Transactions could look empty when the browser filled a saved sign-in name into the search box. Search
 boxes now refuse autofill, the PIN has its own sign-in form, and Transactions has a Clear search button.
 

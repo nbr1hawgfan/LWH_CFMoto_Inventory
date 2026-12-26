@@ -83,7 +83,7 @@
     const day = (v) => new Date(v + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric" });
     $("shipBig").textContent = num(total);
     $("shipSay").textContent = `units shipped to ${plural(dealers.size, "dealer")} in ${plural(states, "state")}`;
-    $("shipSince").textContent = first ? `${day(first)} to ${day(last)}, from Fort Smith, Arkansas` : "";
+    $("shipSince").textContent = first ? `${day(first)} to ${day(last)}, for loads on the orders list` : "";
     const lv = (n) => (n >= 30 ? 4 : n >= 15 ? 3 : n >= 8 ? 2 : 1);
     $("map").innerHTML = Object.entries(POS).map(([s, [r, c]]) => {
       const x = by[s], at = `style="grid-row:${r};grid-column:${c}"`;
