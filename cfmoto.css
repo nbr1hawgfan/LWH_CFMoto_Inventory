@@ -235,3 +235,4 @@ tfoot td{background:var(--wash)}
 @media screen and (min-width:761px){.ic-tools{flex-wrap:nowrap}.ic-tools .btn{flex:none}}
 @media screen{.ord-totals>div:nth-child(n){border:0;box-shadow:none}.title-bar+*{margin-top:0}#tab-history .tag-intro h2,#tab-bols .tag-intro h2{display:none}}
 @media screen and (max-width:760px){#totals>div:nth-child(n){border:0!important;box-shadow:none!important;padding:12px 0!important}}
+@media screen{#needTotal{color:#C10045}}

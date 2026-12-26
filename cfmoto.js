@@ -117,6 +117,7 @@
   function need() {
     const rows = O.items.filter((i) => Number(i.available) < 0).sort((a, b) => a.available - b.available);
     $("secNeed").hidden = !rows.length || cfg.showNeeds === false;
+    $("needTotal").textContent = plural(rows.reduce((t, i) => t - Number(i.available), 0), "unit");
     const color = (i) => { const m = String(i.model || "").toUpperCase(); return Object.keys(PAINT).find((c) => m.endsWith(c)) || i.color || ""; };
     $("need").innerHTML = rows.map((i) => { const c = color(i), name = (cfg.typeNames || {})[i.model_group] || i.model_group || i.model || i.item_number;
       return `<button type="button" data-item="${esc(i.item_number)}" style="--p:${paint(c)}"><i></i><span>${esc(name)}<span>${esc(nice(c))}: ${num(i.allocated)} ordered, ${num(i.on_hand)} on hand</span></span><b>${num(-i.available)}</b></button>`; }).join("");
