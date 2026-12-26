@@ -172,8 +172,12 @@
   }
 
   /* ---------- answering ---------- */
+  /* what speech-to-text writes for the model names: "you 10", "z ten dash four", "u10 excel" */
+  const heard = (q) => q.replace(/\b(?:you|yew|u)[\s-]*(?:10|ten)\b/g, "u10").replace(/\b(?:z|zee|zed)[\s-]*(?:10|ten)\b/g, "z10")
+    .replace(/\bu10[\s-]*(?:excel|x[\s.]?l|extra large)\b/g, "u10 xl").replace(/\bz10[\s-]*(?:dash|hyphen)?[\s-]*(?:4|four|for)\b(?=\s*(?:door|seat|\?|$|unit|on|in|are|is|do|does|fit|ship|weigh|order))/g, "z10-4");
   function ask(raw, B, prev, follow) {
-    raw = String(raw || "").trim(); const q = " " + raw.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ") + " ";
+    raw = String(raw || "").trim(); let q = " " + raw.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ") + " ";
+    q = heard(q);
     const by = [...new Set(B.inv.map((x) => up(x.bay)))].find((b) => /\d/.test(b) && new RegExp(`(^|[^A-Z0-9])${b.replace(/[^A-Z0-9]/g, "\\$&")}([^A-Z0-9]|$)`).test(up(raw)));
     if (by) { const f0 = { g: [], c: [], bay: by }, a = ANSWERS.bay(f0, B); return { ...a, intent: "bay", f: f0, q: raw, read: ["one bay", by] }; }
     const ids = readIds(raw, B);

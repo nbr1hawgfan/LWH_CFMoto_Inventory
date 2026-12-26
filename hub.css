@@ -28,7 +28,10 @@
 #askEx button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;font:inherit;font-size:16px;padding:12px 0;color:var(--red-dark);font-weight:500;cursor:pointer;overflow-wrap:anywhere}#askEx button:hover{background:var(--wash);color:var(--ink)}
 .ans{border-top:3px solid var(--d1);padding:16px 0 30px;margin-bottom:14px}
 .ans+.ans{border-top:1px solid var(--line)}
-.asked{margin:0 0 14px;font-size:17px;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
+.ask-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-10px 0 14px;font-size:15px;color:var(--muted)}.ask-tools .btn{margin-left:auto}
+.ask-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px}.ask-x{flex:none;font-size:15px;padding:6px 0!important}
+.asked{flex:1;min-width:0;border:0;background:none;padding:5px 0;text-align:left;font:inherit;font-size:17px;color:var(--muted);font-weight:500;overflow-wrap:anywhere;cursor:pointer}.asked:hover span{color:var(--ink);text-decoration:underline;text-underline-offset:4px}.asked em{display:none;font-style:normal;color:var(--ink);font-weight:700;margin-top:2px}
+.ans.folded{padding:8px 0;margin:0;border-top:1px solid var(--line)}.ans.folded .ask-top{margin:0}.ans.folded .asked em{display:block}.ans.folded>*:not(.ask-top){display:none!important}
 .ans-top.has-art{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,380px);gap:20px 40px;align-items:center}
 .ans .big{display:block;font-family:var(--cond);font-weight:900;font-style:italic;font-size:clamp(64px,9vw,120px);line-height:.92;letter-spacing:-.05em;color:var(--black)}
 .ans .big.sm{font-size:clamp(38px,5vw,64px);letter-spacing:-.035em}

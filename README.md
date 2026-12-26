@@ -102,6 +102,7 @@ PINs are exactly 6 digits and unique within the app; there is always at least on
 Backend: edge function `cfmoto-hub` (`verify_jwt` off) + `supabase/sql/10_hub.sql`. Both only add; `customer-app-v3` is untouched.
 
 ## Version
+5.0.1 (2026-12-26): Ask keeps only the newest answer open, folds earlier ones to a line, and has Clear answers and Remove. Spoken model names ("you 10", "z ten dash four") are understood.
 5.0.0 (2026-12-26): Ask, shipment velocity by model, calendar, bay map, Warehouse Tools, load securement training and sign-off, barcode scan to look up a unit.
 4.0.1 (2026-12-25): Transactions could look empty when the browser filled a saved sign-in name into the search box. Search
 boxes now refuse autofill, the PIN has its own sign-in form, and Transactions has a Clear search button.

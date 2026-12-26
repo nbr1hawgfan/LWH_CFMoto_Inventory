@@ -54,11 +54,16 @@
     return `<div class="table-wrap"><table><thead><tr>${t.head.map((h, i) => `<th${r(i)}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.slice(0, n).map((x) => `<tr>${x.map((v, i) => `<td${r(i)}>${cellv(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${n < t.rows.length ? `<button type="button" class="btn small" data-all>Show all ${num(t.rows.length)}</button>` : ""}`;
   }
   const story = (s) => `<ol class="story">${s.map((x) => `<li class="${x.now ? "now" : x.out ? "out" : ""}"><h4>${esc(x.h)}</h4>${x.facts.length ? `<dl>${x.facts.filter((f) => plain(f[1])).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${cellv(v)}</dd></div>`).join("")}</dl>` : ""}</li>`).join("")}</ol>`;
+  /* the question line: folds an older answer down to one line, and removes a single answer */
+  const top = (a) => `<div class="ask-top"><button type="button" class="asked" data-fold aria-expanded="true"><span>${esc(a.q)}</span><em>${a.none ? "Not understood" : esc(`${a.big} ${a.say}`)}</em></button><button type="button" class="btn link ask-x" data-x aria-label="Remove this answer">Remove</button></div>`;
+  const fold = (el, on) => { el.classList.toggle("folded", on); el.querySelector("[data-fold]").setAttribute("aria-expanded", String(!on)); };
+  function tidy() { const n = $("askOut").children.length; $("askTools").hidden = !n; $("askCount").textContent = n > 1 ? `Newest answer first. ${plural(n - 1, "earlier question")} below.` : ""; }
+  function clearAsk() { $("askOut").innerHTML = ""; log.clear(); H.prev = null; H.noted = ""; tidy(); $("askQ").value = ""; $("askQ").focus({ preventScroll: true }); window.scrollTo(0, 0); }
   function card(a, id) {
-    if (a.none) return `<article class="ans" data-id="${id}"><p class="asked">${esc(a.q)}</p><div class="say"><b class="big sm">I didn't catch that one.</b><p>Try naming a model, color, dealer, state, date, serial number or load number. You can also search the inventory list for it.</p></div>
+    if (a.none) return `<article class="ans" data-id="${id}">${top(a)}<div class="say"><b class="big sm">I didn't catch that one.</b><p>Try naming a model, color, dealer, state, date, serial number or load number. You can also search the inventory list for it.</p></div>
         <div class="ans-act"><button type="button" class="btn small" data-inv="${esc(a.q)}">Search inventory for this</button></div></article>`;
     const bol = a.bol && window.Bols && window.Bols.on(), ph = a.photos && window.DockPhotos && window.DockPhotos.on();
-    return `<article class="ans" data-id="${id}"><p class="asked">${esc(a.q)}</p>
+    return `<article class="ans" data-id="${id}">${top(a)}
       <div class="ans-top${a.art ? " has-art" : ""}"><div class="say"><b class="big${String(a.big).length > 6 ? " sm" : ""}">${esc(a.big)}</b><p><strong>${esc(a.say)}</strong></p>${a.more ? `<p>${esc(a.more)}</p>` : ""}${a.stamp && H.B.uploaded ? `<p class="fine">Orders are from the list uploaded ${esc(A.fmtStamp(H.B.uploaded))}.</p>` : ""}</div>${a.art ? `<div class="ans-art">${U.svg(a.art.art, a.art.c)}</div>` : ""}</div>
       ${a.marks && a.marks.length ? `<div class="mk">${a.marks.slice(0, 12).map((r) => `<div><span>${esc(r.name)}, ${esc(X.nice(r.c))}</span>${marks([r])}</div>`).join("")}</div>` : ""}
       ${a.story ? story(a.story) : ""}<div class="ans-t">${table(a.table)}</div>
@@ -75,8 +80,10 @@
     try {
       const B = await data(), a = X.ask(q, B, follow || H.prev, !!follow); a.q = q;
       const id = ++H.seq; log.set(id, a); if (a.f) H.prev = a;
+      [...$("askOut").children].forEach((x) => fold(x, true));       // only the newest answer stays open
       $("askOut").insertAdjacentHTML("afterbegin", card(a, id)); $("askExWrap").classList.add("small");
       while ($("askOut").children.length > 25) $("askOut").lastElementChild.remove();
+      tidy();
       $("askOut").firstElementChild.scrollIntoView({ block: "nearest" }); window.scrollTo(0, 0);
       note(a.none ? "miss" : "ask", q);
     } catch (e) { fail(e); } finally { busy(false); }
@@ -88,6 +95,8 @@
   }
   $("askOut").addEventListener("click", (e) => {
     const el = e.target.closest("button"), art = e.target.closest(".ans"); if (!el || !art) return; const a = log.get(+art.dataset.id), d = el.dataset;
+    if ("fold" in d) return fold(art, !art.classList.contains("folded"));
+    if ("x" in d) { log.delete(+art.dataset.id); art.remove(); if (H.prev === a) H.prev = null; if (!$("askOut").children.length) return clearAsk(); const f = $("askOut").firstElementChild; fold(f, false); return tidy(); }
     if (d.ask) return ask(d.ask); if (d.follow) return ask(d.follow, a); if (d.inv != null) return runSearch(d.inv); if (d.go) return showTab(d.go);
     if (d.bay) { M.pick = d.bay; return showTab("baymap"); } if (d.bol) return window.Bols.forRef(d.bol); if (d.ph) return window.DockPhotos.show(d.ph, "Dock photos · " + d.ph);
     if ("all" in d) { el.parentNode.innerHTML = table(a.table, true); return; }
@@ -96,6 +105,7 @@
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied. Paste it into your email.")).catch(() => openModal("Copy this answer", `<textarea rows="8" style="width:100%">${esc(t)}</textarea>`, [{ label: "Close" }])); }
   });
   document.addEventListener("click", (e) => { const b = e.target.closest("#askEx [data-ask],#homeEx [data-ask]"); if (b) ask(b.dataset.ask); });
+  $("askClear").onclick = clearAsk;
   $("askForm").onsubmit = (e) => { e.preventDefault(); ask($("askQ").value); };
   /* the phone's or computer's own speech-to-text, where it has one */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -236,5 +246,5 @@
     try { const B = await data(); if (S.tab === name) DRAW[name](B); } catch (e) { fail(e); } finally { if (slow) busy(false); }
   }
   async function home() { hello(H.B); try { hello(await data()); } catch { $("brief").textContent = ""; } }
-  window.Hub = { ask, show, home, call, data, reset: () => { Object.assign(H, { B: null, raw: null, at: 0, prev: null }); $("askOut").innerHTML = ""; log.clear(); } };
+  window.Hub = { ask, show, home, call, data, reset: () => { Object.assign(H, { B: null, raw: null, at: 0, prev: null }); $("askOut").innerHTML = ""; log.clear(); tidy(); } };
 })();
