@@ -109,6 +109,7 @@ Backend: edge function `cfmoto-hub` (`verify_jwt` off) + `supabase/sql/10_hub.sq
 the tag scanner, load builder, load securement training, bays and signed BOLs. Nothing in the full version links to it yet; share the address to use it.
 - Its own files are only `m/index.html`, `m/mobile.css`, `m/mobile.js`, `m/manifest.json`. Everything else is shared from this folder: `config.js`, `brain.js` (counts and Ask),
   `units.js` (drawings), `voice.js`, `training-core.js`, the scanner and the US map. A change to one of those changes both versions, so check both.
+- `id` in `m/manifest.json` must stay `/m/`. Browsers read it from the top of the site, so `./` there means the full version and the two install as one app.
 - Same PINs, sessions and backend. No database or server change.
 - Models and colors come from the item list and the inventory, so new ones show up by themselves. Load builder picks up any model with a crate length on the item list.
 - After changing `mobile.js` or `mobile.css`, raise the `?v=` numbers in `m/index.html`.
@@ -116,6 +117,7 @@ the tag scanner, load builder, load securement training, bays and signed BOLs. N
 - Cycle counts, 4x6 tags, uploads, exports and users stay in the full version.
 
 ## Version
+Phone version 1.0.1 (2026-12-27): installs as its own app, separate from the full version. Anyone who installed 1.0.0 needs to remove it and install again.
 Phone version 1.0.0 (2026-12-26): first release of `m/`.
 5.2.0 (2026-12-26): Dealer map with pins, unit line-ups by model and color, and Play the rollout. "Play Logistics" (how phones hear it) works as "Hey Logistics". Ask knows "what models are we out of". The Home map now counts units the same way as Ask and the dealer map, so the totals agree.
 5.1.0 (2026-12-26): "Hey Logistics" (`voice.js`): speak a question and the app answers out loud, with a little small talk. Uses the browser's own speech, so it costs nothing. Talk back and Hands-free switches on the Ask page; Hands-free is off by default and not offered on iPhone or iPad.
