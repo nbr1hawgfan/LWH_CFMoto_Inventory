@@ -73,7 +73,7 @@
     $("ordTable").querySelector("tbody").innerHTML = rows.length ? rows.map((i) => {
       const av = Number(i.available), cls = av < 0 ? "neg" : av === 0 && Number(i.on_hand) ? "zero" : "";
       return `<tr class="${Number(i.allocated) ? "clickable" : ""}" data-item="${esc(i.item_number)}" tabindex="0">
-        <td>${esc(i.item_number)}</td><td>${esc(i.model || "")}</td><td>${shipPill(i.ship_to)}</td>
+        <td>${esc(i.item_number)}</td><td><span class="with-ua">${window.UnitArt.forItem(i.item_number)}${esc(i.model || "")}</span></td><td>${shipPill(i.ship_to)}</td>
         <td class="r">${num(i.on_hand)}</td><td class="r">${z(i.allocated)}</td>${ab ? `<td class="r">${z(i.pending)}</td><td class="r">${z(i.on_hold)}</td>` : ""}
         <td class="r"><span class="avail ${cls}">${num(av)}</span></td><td class="r">${Number(i.loads) ? num(i.loads) : ""}</td><td class="del-cell">${delChips(i.deliveries)}</td></tr>`;
     }).join("") : `<tr><td class="empty" colspan="${ab ? 10 : 8}">Nothing matches.</td></tr>`;
@@ -177,7 +177,7 @@
       ${stageWarnings(s).map((t) => `<div class="filter-bar warn"><span>${t}</span></div>`).join("")}
       <h2 class="stage-h">${esc(s.title)}: ${plural(s.units, "unit")}${s.filter ? " (filtered)" : ""}</h2>
       <div class="table-wrap"><table class="stage-t"><thead><tr><th class="r">Stage</th><th>Model</th><th>Color</th><th>Item #</th><th>Ships To</th><th class="r">On Hand</th><th class="r">Short</th><th>Delivery #s</th></tr></thead>
-        <tbody>${s.rows.map((r) => `<tr class="${r.short ? "short" : ""}"><td class="r stage-n">${num(r.qty)}</td><td class="wrap">${esc(r.name)}</td><td><b>${esc(r.color)}</b></td>
+        <tbody>${s.rows.map((r) => `<tr class="${r.short ? "short" : ""}"><td class="r stage-n">${num(r.qty)}</td><td class="wrap"><span class="with-ua">${window.UnitArt.forItem(r.item)}${esc(r.name)}</span></td><td><b>${esc(r.color)}</b></td>
           <td><button type="button" class="btn link" data-find-item="${esc(r.item)}">${esc(r.item)}</button></td><td>${shipPill(r.ship_to)}</td><td class="r">${num(r.on_hand)}</td>
           <td class="r">${r.short ? `<span class="avail neg">${num(r.short)}</span>` : ""}</td><td class="wrap">${[...r.loads].map(([ref, q]) => `${esc(ref)} (${num(q)})`).join(", ")}</td></tr>`).join("") || '<tr><td class="empty" colspan="8">Nothing matches.</td></tr>'}</tbody></table></div>
       <h2 class="stage-h">Loads</h2>

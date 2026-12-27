@@ -44,7 +44,7 @@
     $("lineup").innerHTML = [...models.values()].sort((a, b) => b.n - a.n).map((m) => `<div class="model">
         <h3>${esc(m.g)}<small>${m.ca ? `${num(m.ca)} California only` : "&nbsp;"}</small></h3><div class="n">${num(m.n)}</div>
         <div class="units">${[...m.colors.values()].sort((a, b) => b.n - a.n).map((k) => `<button type="button" class="ug" style="--p:${paint(k.c)}" data-find="${esc(k.items.map((i) => i).join("\n"))}" data-color="${esc(k.c)}"
-          data-one="${k.items.length === 1 ? 1 : ""}" aria-label="${esc(m.g)}, ${esc(nice(k.c))}: ${plural(k.n, "unit")}">${"<i></i>".repeat(Math.min(k.n, 150))}<em>${num(k.n)}</em></button>`).join("")}</div></div>`).join("")
+          data-one="${k.items.length === 1 ? 1 : ""}" aria-label="${esc(m.g)}, ${esc(nice(k.c))}: ${plural(k.n, "unit")}">${window.UnitArt.forItem(k.items[0], k.c)}${"<i></i>".repeat(Math.min(k.n, 150))}<em>${num(k.n)}</em></button>`).join("")}</div></div>`).join("")
       || '<p class="empty">No units on hand.</p>';
     $("paint").innerHTML = [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => `<span><i style="background:${paint(c)}"></i>${esc(nice(c))}</span>`).join("");
   }
@@ -104,14 +104,14 @@
     const start = new Date(); start.setHours(0, 0, 0, 0);
     const m = new Map();
     O.lines.filter((l) => l.appt_at && Number(l.open_qty) > 0 && new Date(l.appt_at) >= start).forEach((l) => {
-      const x = m.get(l.arcbest_ref) || { ref: l.arcbest_ref, at: l.appt_at, dealer: l.dealer, where: [l.city, l.state].filter(Boolean).join(", "), n: 0 };
-      x.n += Number(l.open_qty); m.set(l.arcbest_ref, x);
+      const x = m.get(l.arcbest_ref) || { ref: l.arcbest_ref, at: l.appt_at, dealer: l.dealer, where: [l.city, l.state].filter(Boolean).join(", "), n: 0, items: new Map() };
+      x.n += Number(l.open_qty); x.items.set(l.item_number, (x.items.get(l.item_number) || 0) + Number(l.open_qty)); m.set(l.arcbest_ref, x);
     });
     const all = [...m.values()].sort((a, b) => (a.at < b.at ? -1 : 1)), show = all.slice(0, 7);
     $("pickSub").textContent = all.length ? `${plural(all.length, "load")} booked, ${plural(all.reduce((a, x) => a + x.n, 0), "unit")}.` : "";
     $("pickups").innerHTML = show.map((x) => { const t = new Date(x.at);
       return `<button type="button" class="pk" data-ref="${esc(x.ref)}"><time>${t.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}<span>${t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></time>
-        <div>${esc(x.dealer)}<span>${esc(x.where)}</span></div><b class="q">${num(x.n)}</b></button>`; }).join("") || '<p class="info">No pickups booked yet.</p>';
+        <div>${esc(x.dealer)}<span>${esc(x.where)}</span></div><span class="ucs">${window.UnitArt.mix([...x.items].map(([item, n]) => ({ item, n: x.items.size > 1 ? n : "" })))}</span><b class="q">${num(x.n)}</b></button>`; }).join("") || '<p class="info">No pickups booked yet.</p>';
   }
   $("pickups").addEventListener("click", (e) => { const b = e.target.closest("[data-ref]"); if (b) toOrders(b.dataset.ref); });
   function need() {
@@ -120,7 +120,7 @@
     $("needTotal").textContent = plural(rows.reduce((t, i) => t - Number(i.available), 0), "unit");
     const color = (i) => { const m = String(i.model || "").toUpperCase(); return Object.keys(PAINT).find((c) => m.endsWith(c)) || i.color || ""; };
     $("need").innerHTML = rows.map((i) => { const c = color(i), name = (cfg.typeNames || {})[i.model_group] || i.model_group || i.model || i.item_number;
-      return `<button type="button" data-item="${esc(i.item_number)}" style="--p:${paint(c)}"><i></i><span>${esc(name)}<span>${esc(nice(c))}: ${num(i.allocated)} ordered, ${num(i.on_hand)} on hand</span></span><b>${num(-i.available)}</b></button>`; }).join("");
+      return `<button type="button" data-item="${esc(i.item_number)}" style="--p:${paint(c)}">${window.UnitArt.mini(i.model_group, c) || "<i></i>"}<span>${esc(name)}<span>${esc(nice(c))}: ${num(i.allocated)} ordered, ${num(i.on_hand)} on hand</span></span><b>${num(-i.available)}</b></button>`; }).join("");
   }
   $("need").addEventListener("click", (e) => { const b = e.target.closest("[data-item]"); if (b) toOrders(b.dataset.item); });
 

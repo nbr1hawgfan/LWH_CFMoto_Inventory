@@ -128,6 +128,7 @@ the tag scanner, load builder, load securement training, bays and signed BOLs. N
 - Cycle counts, 4x6 tags, uploads, exports and users stay in the full version.
 
 ## Version
+5.3.1 (2026-12-27): Small unit drawings by model and color on Home, Orders, Ask, Calendar, Bay map, unit details and Carriers (`units.js` > `mini`, `forItem`, `mix`). Long lists, printouts and Excel files stay plain.
 5.3.0 (2026-12-27): Carriers tab: who hauls each load out, carriers that come back, lanes by state with loads still to come, Play the loads. Ask knows "which carriers go to Ohio" and "how many loads did Yopo haul".
 Phone version 1.2.1 (2026-12-27): Ask answers the carrier questions for ArcBest and LWH sign-ins.
 Phone version 1.2.0 (2026-12-27): warehouse picker for units, loads, bays and Ask. Shows by itself once a second building has units, history or bookings. SQL `11_hub_warehouses.sql`.

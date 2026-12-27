@@ -45,6 +45,11 @@
       <ellipse cx="${d.W / 2}" cy="${d.H - 5}" rx="${d.W / 2 - 12}" ry="4" fill="#001A21" opacity=".14"/>${d.s}</svg>`;
   }
   function photo(short, color) { const p = (window.APP_CONFIG && window.APP_CONFIG.modelPhotos) || {}; return p[`${short}|${String(color).toUpperCase()}`] || p[short] || null; }
-  window.UnitArt = { svg, html: (t, color, label) => { const p = photo(t.short, color); return p ? `<img class="unit-art" src="${p}" alt="${label || t.name}">` : svg(t.art, color, { label }); },
+  /* Small drawings beside a model and color in the app's own words. Decoration only (screen readers skip it), never in print or Excel. */
+  const mini = (group, color) => { const t = ((window.Brain || {}).TYPES || []).find((x) => x.group === group); return t ? `<span class="ua${/4$/.test(t.art) ? " long" : ""}" aria-hidden="true">${window.UnitArt.html(t, color, "")}</span>` : ""; };
+  const forItem = (item, color) => { const S = (window.App || {}).S, k = String(item || "").toUpperCase(), m = ((S && S.dash && S.dash.item_master) || []).find((x) => String(x.item_number).toUpperCase() === k); if (!m) return "";
+    const d = String(m.model || m.model_description || "").toUpperCase(); return mini(m.model_group, color || Object.keys(PAINT).find((c) => d.endsWith(c)) || ""); };
+  const mix = (rows) => rows.map((r) => `<span class="uc" title="${String(r.name || "").replace(/"/g, "&quot;")}">${r.g !== undefined ? mini(r.g, r.c) : forItem(r.item, r.c)}<em>${r.n}</em></span>`).join("");
+  window.UnitArt = { mini, forItem, mix, svg, html: (t, color, label) => { const p = photo(t.short, color); return p ? `<img class="unit-art" src="${p}" alt="${label || t.name}">` : svg(t.art, color, { label }); },
     swatch: (c) => (String(c).toUpperCase() === "TT KANATI" ? "repeating-linear-gradient(35deg,#6B5B41 0 5px,#A3946F 5px 9px,#4A4A33 9px 13px)" : (PAINT[String(c).toUpperCase()] || ["#8C9A9D"])[0]) };
 })();

@@ -131,6 +131,17 @@ button.cc2{cursor:pointer}button.cc2:hover{border-color:var(--blue)}.cc2.off{bac
 .cm-h{margin:20px 0 4px;font-size:18px}.cm-hit{margin:10px 0 0;padding:9px 12px;background:var(--wash);border-radius:var(--r);font-weight:700}.cm-l{margin-top:14px}.dl .rep{color:#00606D;font-weight:700}.dl.flat{cursor:default}.dl.flat:hover{background:none}
 .cl{border-top:1px solid var(--line);padding:9px 4px}.cl small{display:block;color:var(--muted);font-size:14px}.cl .btn.link{font-size:14px}
 
+/* small unit drawings beside a model and color */
+.ua{display:inline-flex;flex:none;width:50px}.ua.long{width:60px}.ua .unit-art{display:block;width:100%;height:auto}
+.uc{display:inline-flex;align-items:center;gap:5px}.uc em{font-style:normal;font-family:var(--cond);font-weight:900;font-size:17px}.ucs{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end;flex:none;max-width:190px}
+.with-ua{display:inline-flex;align-items:center;gap:12px}.ug .ua{margin-right:10px}.model .ug .ua{width:62px}.model .ug .ua.long{width:74px}
+#pickups .pk{grid-template-columns:96px minmax(0,1fr) auto auto}#pickups .pk .ucs{max-width:150px}#need button{grid-template-columns:64px minmax(0,1fr) auto}#need .ua{display:inline-flex}
+.cl{display:flex;justify-content:space-between;align-items:center;gap:10px}.cl .ucs{flex-direction:column;align-items:flex-end}
+.ua-big{text-align:center;margin:0 0 12px}.ua-big .ua,.ua-big .ua.long{width:210px}
+.bm-mix{display:flex;flex-wrap:wrap;gap:12px 30px;margin:0 0 16px}.bm-mix>div{display:flex;align-items:center;gap:12px}.bm-mix .ua{width:84px}.bm-mix .ua.long{width:100px}.bm-mix small{display:block;color:var(--muted);font-size:14px}.bm-mix strong{font-family:var(--cond);font-weight:900;font-size:20px}
+@media screen and (max-width:760px){#pickups .pk{grid-template-columns:100px minmax(0,1fr) auto}#pickups .pk .ucs{grid-column:2/-1;grid-row:2;justify-content:flex-start;max-width:none}.ucs{max-width:130px}}
+@media print{.ua,.ua-big{display:none!important}}
+
 /* training */
 #trStaff .toolbar{margin-bottom:16px}#trStaff .info{min-height:1.4em}
 .vtx{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);gap:30px 50px;align-items:start;margin-bottom:46px}

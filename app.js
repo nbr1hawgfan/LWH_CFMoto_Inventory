@@ -469,14 +469,14 @@
       else if (NUM_KEYS.has(c.key)) v = num(v);
       return `<dt>${esc(c.label)}</dt><dd>${v === "" || v === null || v === undefined ? '<span class="muted">-</span>' : esc(v)}</dd>`;
     }).join("")}</dl>`;
-    const btns = [{ label: "Close" }];
+    const art = window.UnitArt ? window.UnitArt.forItem(row.item_number, row.unique2) : "", btns = [{ label: "Close" }];
     if (S.features.tags && window.Tags) btns.unshift({ label: "Print 4x6 tag", cls: "primary", onClick: () => { closeModal(); window.Tags.print([row], "1 " + unit()); } });
     if (S.features.unit_history && window.UnitHistory) btns.unshift({ label: "History", onClick: () => { closeModal(); window.UnitHistory.forUnit(row); } });
     if (bolOn() && (row.customer_id || row.bill_to_ref))
       btns.unshift({ label: "Signed BOL", onClick: () => { closeModal(); window.Bols.forQuery(row.customer_id || row.bill_to_ref); } });
     if (window.DockPhotos && window.DockPhotos.on() && (row.bill_to_ref || row.customer_id))
       btns.unshift({ label: "Dock photos", onClick: () => { closeModal(); window.DockPhotos.show(row.bill_to_ref || row.customer_id, "Dock photos · " + (row.customer_id || row.bill_to_ref)); } });
-    openModal(`${labelOf("lwh_id", "LWH ID")} ${row.lwh_id}`, body, btns);
+    openModal(`${labelOf("lwh_id", "LWH ID")} ${row.lwh_id}`, (art ? `<div class="ua-big">${art}</div>` : "") + body, btns);
   }
 
   function runSearch(q) {
