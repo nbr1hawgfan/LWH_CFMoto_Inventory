@@ -10,19 +10,20 @@
 <base href="../">
 <link rel="manifest" href="m/manifest.json">
 <link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="m/mobile.css?v=1.0.0">
+<link rel="stylesheet" href="m/mobile.css?v=1.1.0">
 </head>
 <body>
 <main id="login" hidden>
   <div class="hail"><b>CFMOTO</b><p>From our dock<br>to <em>your dealers.</em></p></div>
   <form id="loginF"><h1>Inventory</h1><p>Logistics Warehouse, Inc. for ArcBest</p>
     <label for="pin">Your 6-digit PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8">
+    <label class="keep"><input id="keep" type="checkbox"><span>Keep me signed in on this phone</span></label>
     <button class="go" id="loginB">Sign in</button><p id="loginM" class="bad" role="alert"></p></form>
 </main>
 
 <div class="app" id="app" hidden>
-  <header class="top"><b>CFMOTO</b><button type="button" id="sync" aria-label="Refresh"></button>
-    <button type="button" class="ic" data-go="scan" aria-label="Scan a unit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M11 8v8M14 8v8M17 8v8"/></svg></button><button type="button" id="more">More</button></header>
+  <div><header class="top"><b>CFMOTO</b><button type="button" id="sync" aria-label="Refresh"></button>
+    <button type="button" class="ic" data-go="scan" aria-label="Scan a unit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M11 8v8M14 8v8M17 8v8"/></svg></button><button type="button" id="more">More</button></header><div id="net" hidden role="status"><span></span><button type="button" id="netB">Try again</button></div></div>
   <main class="scr" id="scr">
     <section data-s="units">
       <div class="pick" id="pick" role="group" aria-label="Model"></div>
@@ -58,7 +59,7 @@
 <script src="training-core.js"></script>
 <script src="assets/js/zxing/zxing-reader.js" defer></script>
 <script src="assets/js/scanner.js" defer></script>
-<script src="m/mobile.js?v=1.0.0"></script>
+<script src="m/mobile.js?v=1.1.0"></script>
 <script src="voice.js"></script>
 <!-- LWH-USAGE-START: anonymous app-usage ping (see hub.logisticswarehouse.net/usage/) -->
 <script>

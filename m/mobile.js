@@ -14,31 +14,44 @@
   const store = { get() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode */ } }, clear() { try { localStorage.removeItem(KEY); } catch { /* fine */ } } };
 
   /* ---------- server ---------- */
+  const NOSIG = "Can't reach the server. Check your connection and try again.", lost = () => Object.assign(new Error(NOSIG), { lost: true });
   async function post(url, action, body) {
-    let r; const used = S.token;
-    try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, token: used, ...body }) }); } catch { throw new Error("Can't reach the server. Check your connection and try again."); }
-    const d = await r.json().catch(() => ({}));
+    let r, d; const used = S.token, ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000);
+    try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, token: used, ...body }), signal: ac.signal }); } catch { clearTimeout(t); throw lost(); }
+    try { d = await r.json(); } catch { if (r.ok) throw lost(); d = {}; } finally { clearTimeout(t); }
     if (r.status === 401 && d.error === "SESSION_EXPIRED") { if (used === S.token) signOut(true); throw new Error("SESSION_EXPIRED"); }
     if (!r.ok) throw new Error(d.error || "Something went wrong. Please try again."); return d;
   }
-  const api = (a, b) => post(C.api, a, b), hub = (a, b) => post(C.hubApi, a, b), bol = (a, b) => post(C.bolApi, a, b);
+  const api = (a, b) => post(C.api, a, b), hub = (a, b) => post(C.hubApi, a, b), bol = (a, b) => post(C.bolApi, a, b), mob = (a, b) => post(C.hubApi.replace("cfmoto-hub", "cfmoto-mobile"), a, b);
 
   /* ---------- sign in and out ---------- */
   $("loginF").onsubmit = async (e) => {
     e.preventDefault(); const pin = $("pin").value.trim(); $("loginM").textContent = ""; if (!/^\d{6,8}$/.test(pin)) { $("loginM").textContent = "Your PIN is 6 digits."; return; }
     $("loginB").disabled = true; $("loginB").textContent = "Signing in";
-    try { const r = await api("login", { customer: C.customer, pin }), keep = { token: r.token, name: r.name, role: r.role || "customer", features: r.features || {}, config: r.config || {} }; Object.assign(S, keep); store.set(keep); $("pin").value = ""; $("pin").blur(); await open(); }
+    try { const r = await api("login", { customer: C.customer, pin }), keep = { token: r.token, name: r.name, role: r.role || "customer", features: r.features || {}, config: r.config || {}, keep: $("keep").checked, kept: 0 }; Object.assign(S, keep); store.set(keep); $("pin").value = ""; $("pin").blur(); await open(); }
     catch (x) { $("loginM").textContent = x.message === "SESSION_EXPIRED" ? "Sign in again to continue." : x.message; } finally { $("loginB").disabled = false; $("loginB").textContent = "Sign in"; }
   };
+  $("keep").checked = matchMedia("(pointer:coarse)").matches;
+  /* "Keep me signed in": the server moves this sign-in's end to 30 days out, once a day while the app is used */
+  function stay() { if (!S.keep || Date.now() - (S.kept || 0) < 12 * 3600000) return; const token = S.token; mob("stay").then(() => { if (S.token !== token) return; S.kept = Date.now(); store.set({ ...S }); }).catch(() => {}); }
+  /* the last good copy of the data, for opening with no signal. Gone at sign-out, and not shown once it is a week old */
+  const copy = {
+    run(mode, f) { return new Promise((res, rej) => { const o = indexedDB.open("cfmoto-m", 1); o.onupgradeneeded = () => o.result.createObjectStore("k"); o.onerror = () => rej(o.error); o.onsuccess = () => { const db = o.result, t = db.transaction("k", mode), q = f(t.objectStore("k")); t.oncomplete = () => { db.close(); res(q.result); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; }; }); },
+    get: () => copy.run("readonly", (s) => s.get("data")).then((v) => (v && Date.now() - v.saved < 7 * 86400000 ? v : null)).catch(() => null),
+    put: (v) => copy.run("readwrite", (s) => s.put(v, "data")).catch(() => {}), clear: () => copy.run("readwrite", (s) => s.clear()).catch(() => {}) };
   function signOut(expired) {
     if (S.token && !expired) api("logout").catch(() => {});
-    S.token = null; store.clear(); B = null; at = 0; prev = null; $("askOut").innerHTML = ""; st = null; tab = ""; if (stack.length) shut(); if (window.Voice) window.Voice.off();
+    S.token = null; S.keep = false; S.kept = 0; store.clear(); copy.clear(); net(""); bolOn = false; B = null; at = 0; prev = null; $("askOut").innerHTML = ""; st = null; tab = ""; if (stack.length) shut(); if (window.Voice) window.Voice.off();
     $("app").hidden = true; $("login").hidden = false; $("loginM").textContent = expired ? "Your session ended. Sign in again to continue." : "";
   }
   $("logoutBtn").onclick = () => signOut(false);
   async function open() {
     $("login").hidden = true; $("app").hidden = false; $("busy").hidden = false;
-    try { await load(); bol("status").then((r) => (bolOn = !!r.on)).catch(() => {}); show("units"); }
+    try {
+      const token = S.token, c = await copy.get(); if (S.token !== token) return;
+      if (c) { let ok = true; try { use(c); } catch { ok = false; B = null; dash = null; } if (ok) { bolOn = !!c.bolOn; show("units"); net("try"); $("busy").hidden = true; await refresh(); return; } }
+      await load(); show("units");
+    }
     catch (e) { if (S.token) { $("scr").querySelectorAll("[data-s]").forEach((s) => (s.hidden = true)); sheet("Can't load inventory", `<p class="said">${esc(e.message)}</p><button type="button" class="go" data-go="retry">Try again</button>`); } }
     finally { $("busy").hidden = true; }
   }
@@ -49,16 +62,24 @@
     loading = (async () => {
       const [raw, d, o] = await Promise.all([hub("data"), api("dashboard"), S.features.open_orders === false ? null : api("orders")]);
       if (S.token !== token) throw new Error("SESSION_EXPIRED");
-      dash = d; B = X.build(raw, o, d.item_master || [], C.typeNames, C.dealerCities); uploaded = B.uploaded; at = Date.now(); crunch(); clock();
+      const v = { raw, o, dash: { as_of: d.as_of, item_master: d.item_master || [], locations: d.locations || [] }, saved: Date.now(), bolOn }; use(v); at = Date.now(); net(""); clock(); stay();
+      const keep = () => { if (S.token === token) return copy.put({ ...v, bolOn }).then(() => { if (S.token !== token) copy.clear(); }); }; keep();
+      bol("status").then((r) => { if (S.token === token && bolOn !== !!r.on) { bolOn = !!r.on; keep(); } }).catch(() => {});
     })().finally(() => (loading = null)); return loading;
   }
-  async function refresh(tell) { if (!S.token || !B && !tell) return; try { await load(); if (tab) draw_(); if (tell) toast("Up to date"); } catch (e) { clock(); if (tell) fail(e); } }
+  function use(v) { dash = v.dash; B = X.build(v.raw, v.o, dash.item_master, C.typeNames, C.dealerCities); uploaded = B.uploaded; crunch(); clock(); }
+  function net(k) {
+    $("net").hidden = !k; $("netB").hidden = k === "try"; if (!k) return; const t = new Date(dash && dash.as_of); let w = "";
+    if (!isNaN(t)) w = `${X.iso(t) === X.iso(new Date()) ? "" : X.fds(X.iso(t)) + ", "}${t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+    $("net").firstChild.textContent = `${k === "try" ? "Updating." : k === "off" ? "No signal." : "Can't update right now."} Numbers are from ${w || "your last visit"}.`;
+  }
+  async function refresh(tell) { if (!S.token || !B && !tell) return; try { await load(); if (tab) draw_(); if (tell) toast("Up to date"); } catch (e) { if (!S.token) return; clock(); if (B) net(e.lost ? "off" : "err"); if (tell) fail(e); } }
   function clock() {
     const t = dash && dash.as_of ? new Date(dash.as_of) : null; if (!t || isNaN(t)) return; const min = Math.floor((Date.now() - t) / 60000), late = isLwh() && min >= LATE && Date.now() - at < 60000;
     $("sync").innerHTML = late ? "Sync is late" : `<span>Synced </span>${esc(min < 720 ? t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : X.fds(X.iso(t)))}`; $("sync").classList.toggle("late", late);
   }
   const due = () => { clock(); if (S.token && B && document.visibilityState === "visible" && Date.now() - at > STALE) refresh(); };
-  setInterval(due, 30000); document.addEventListener("visibilitychange", due); $("sync").onclick = () => refresh(true);
+  setInterval(due, 30000); document.addEventListener("visibilitychange", due); $("sync").onclick = $("netB").onclick = () => refresh(true); window.addEventListener("online", () => { if (!$("net").hidden) refresh(); });
 
   /* ---------- counts ----------
      items: one entry per item number, because California units and 49-state units can't cover each other's orders (Ask counts them the same way) */
@@ -94,7 +115,7 @@
     if (a.none) return `<article class="ans">${q ? `<p class="q">${esc(q)}</p>` : ""}<b class="big w">I didn't catch that one.</b><p>Try a model, color, dealer, state, date, serial or load number.</p></article>`;
     const marks = (a.marks || []).slice(0, 8), top = Math.max(1, ...marks.map((k) => k.n)), g = a.go || {}, to = TO[g.tab], acts = [
       a.photos && S.features.dock_photos ? `<button type="button" class="go ln" data-photos="${esc(a.photos)}">Dock photos</button>` : "", a.bol && bolOn ? `<button type="button" class="go ln" data-bol="${esc(a.bol)}">Signed BOL</button>` : "",
-      g.find ? `<button type="button" class="go ln" data-find="${esc(g.find)}">See these units</button>` : "", to ? `<button type="button" class="go ln" data-go="${to[1]}">${to[0]}</button>` : ""].join("");
+      g.find ? `<button type="button" class="go ln" data-find="${esc(g.find)}">See these units</button>` : "", to ? `<button type="button" class="go ln" data-go="${to[1]}">${to[0]}</button>` : "", shareB(() => shareAnswer(a, q), "Share")].join("");
     return `<article class="ans">${q ? `<p class="q">${esc(q)}</p>` : ""}${a.art ? `<div class="art">${U.svg(a.art.art, a.art.c, {})}</div>` : ""}<b class="big${String(a.big).length > 5 ? " w" : ""}">${esc(a.big)}</b><p class="say">${esc(a.say)}</p>${a.more ? `<p>${esc(a.more)}</p>` : ""}
       ${marks.length > 1 ? `<div class="mk">${marks.map((k) => `<div style="--w:${Math.max(4, k.n / top * 100).toFixed(0)}%"><span>${esc(k.name)}, ${esc(X.nice(k.c))}</span><b>${n(k.n)}</b><div class="bar"><i style="--p:${U.swatch(k.c)};--n:1"></i></div></div>`).join("")}</div>` : ""}
       ${a.story ? `<ol class="story">${a.story.map((s) => `<li><h3>${esc(s.h)}</h3>${s.facts.filter((f) => txt(f[1])).map(([k, v]) => `<p><span>${esc(k)}</span>${link(v) ? `<button type="button" class="lk" ${link(v)}>${esc(txt(v))}</button>` : `<b>${esc(k === "Control #" ? v : txt(v))}</b>`}</p>`).join("")}</li>`).join("")}</ol>` : ""}
@@ -103,6 +124,41 @@
   }
   const stamp = (v) => new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const lookup = (q) => sheet(q.replace(/^(801|CFM)/, "Load $1"), answer(X.ask(q, B, null, false), ""));
+
+  /* ---------- share ----------
+     Plain words for a text or email, with the signed BOL and dock photos if wanted. Written for people outside the building, so bays,
+     control numbers and our company name stay out. The person sees and can edit the message before it goes anywhere. */
+  const shares = []; let sn = 0;
+  const shareB = (f, label, cls = "go ln") => { shares[sn % 60] = { f, k: sn }; return `<button type="button" class="${cls}" data-share="${sn++}">${label}</button>`; };
+  const mixT = (a, f = () => 1) => [...X.group(a, (x) => `${sh(x.g)} in ${X.nice(x.color)}`)].map(([k, z]) => `${n(sum(z, f))} ${k}`).join("\n"), snT = (a) => { const s = a.map((x) => x.sn).filter(Boolean).sort(); return s.length ? `Serial ${s.length === 1 ? "number" : "numbers"}:\n${s.join("\n")}` : ""; }, para = (...p) => p.filter(Boolean).join("\n\n"), row_ = (...p) => p.filter(Boolean).join("\n"), car = (s) => (s ? "Carrier: " + X.tc(s) : "");
+  function shareAnswer(a, q) {
+    if (a.sn) { const x = B.outs.find((o) => o.sn === a.sn), h = B.inv.find((i) => i.sn === a.sn), u = x || h; if (u) return { t: `CFMOTO unit ${a.sn}`, x: para(row_(`CFMOTO unit ${a.sn}`, `${nm(u.g)} in ${X.nice(u.color)}`), h ? `On hand. Arrived ${X.fdw(h.rec)}.` : row_(`Shipped ${X.fdw(x.d)}${x.dealer ? ` to ${[x.dealer, where(x)].filter(Boolean).join(", ")}` : ""}.`, `Load ${X.refBase(x.ref)}`, x.order ? `Customer order ${x.order}` : "", car(x.car))), bol: a.bol, photos: a.photos }; }
+    const ref = !a.sn && a.photos ? up(X.refBase(a.photos)) : "", o = ref ? B.outs.filter((x) => up(X.refBase(x.ref)) === ref) : [], i = ref && !o.length ? B.ins.filter((x) => up(X.refBase(x.ref)) === ref) : [];
+    if (o.length) return { t: `CFMOTO load ${ref}`, x: para(row_(`CFMOTO load ${ref}`, `Shipped ${X.fdw(o[0].d)}${o[0].dealer ? ` to ${[o[0].dealer, where(o[0])].filter(Boolean).join(", ")}` : ""}.`, o[0].order ? `Customer order ${o[0].order}` : "", car(o[0].car)), row_(`${pl(o.length, "unit")}:`, mixT(o)), snT(o)), bol: a.bol, photos: a.photos };
+    if (i.length) return { t: `CFMOTO load ${ref}`, x: para(row_(`CFMOTO inbound load ${ref}`, `Arrived ${X.fdw(i[0].d)}.`), row_(`${pl(i.length, "unit")}:`, mixT(i)), snT(i)), bol: a.bol, photos: a.photos };
+    const t = a.table, max = 40, body = t ? t.rows.slice(0, max).map((r) => r.map((v, k) => (/^(Bay|Control #)$/.test(t.head[k]) || (v && v.bay) || txt(v) === "" ? "" : k && !/^(Model|Color|)$/.test(t.head[k]) ? `${t.head[k]}: ${txt(v)}` : txt(v))).filter((v) => v !== "").join(", ")).join("\n") + (t.rows.length > max ? `\nand ${n(t.rows.length - max)} more` : "") : "";
+    return { t: "CFMOTO inventory", x: para(q ? `CFMOTO inventory: ${q}` : "CFMOTO inventory", row_(/^[\d,.]+$/.test(String(a.big)) ? `${a.big} ${a.say}` : a.say, a.more), body, `As of ${stamp(dash.as_of)}.`), bol: a.bol, photos: a.photos };
+  }
+  function shareSheet(o) {
+    const canB = o.bol && bolOn, canP = o.photos && S.features.dock_photos;
+    sheet("Share", `<div class="shr"><label for="shT">Your message. Change anything you like.</label><textarea id="shT"></textarea>${canB ? '<label class="ck"><input type="checkbox" data-a="bol"><span>Signed BOL<small data-s1="bol">The driver-signed paperwork</small></span></label>' : ""}${canP ? '<label class="ck"><input type="checkbox" data-a="photos"><span>Dock photos<small data-s1="photos">Seal and loading photos, up to 10</small></span></label>' : ""}<div class="acts"><button type="button" class="go" data-send>${navigator.share ? "Share" : "Email"}</button><button type="button" class="go ln" data-copy>Copy text</button></div></div>`, (el) => {
+      const ta = el.querySelector("textarea"), send = el.querySelector("[data-send]"), files = {}; let live = true, wait = 0; ta.value = o.x;
+      // files are fetched when the box is checked, because iPhones only open the share screen straight from a tap
+      const get = { bol: async () => { const out = []; for (const l of await bolsOf(o.bol)) for (const b of l.bols) { const { url } = await bol("open", { id: b.id }); out.push(await pull(url, `BOL ${l.ref}${out.length ? " " + (out.length + 1) : ""}`)); } return out; },
+        photos: async () => { const r = await api("photos", { query: o.photos, log: true }), p = (r.loads || []).flatMap((l) => (l.photos || []).filter((x) => x.url)); return Promise.all(p.slice(0, 10).map((x, k) => pull(x.url, `${KIND[x.kind] || "Photo"} ${k + 1}`))); } };
+      el.querySelectorAll("[data-a]").forEach((c) => { const k = c.dataset.a, note = el.querySelector(`[data-s1="${k}"]`); c.onchange = async () => {
+        delete files[k]; if (!c.checked) { note.textContent = ""; return; } if (!navigator.share || !navigator.canShare) { c.checked = false; note.textContent = "This device can't attach files here. Open it, then save or send it."; return; }
+        note.textContent = "Getting it ready"; c.disabled = true; send.disabled = ++wait > 0;
+        try { const f = await get[k](); if (!live) return; if (!f.length) { c.checked = false; note.textContent = k === "bol" ? "Not scanned yet" : "No photos on file"; } else if (!navigator.canShare({ files: f })) { c.checked = false; note.textContent = "This phone can't attach these."; } else { files[k] = f; note.textContent = `${pl(f.length, "file")} ready, ${(sum(f, (x) => x.size) / 1048576).toFixed(1)} MB`; } }
+        catch (e) { if (live) { c.checked = false; note.textContent = e.lost || e instanceof TypeError ? "No signal. Try again when you have a connection." : e.message; } } finally { c.disabled = false; send.disabled = --wait > 0; } }; });
+      const copyT = async () => { try { await navigator.clipboard.writeText(ta.value); toast("Copied"); } catch { ta.focus(); ta.select(); toast("Press and hold the text to copy it"); } };
+      el.querySelector("[data-copy]").onclick = copyT;
+      send.onclick = async () => { const all = Object.values(files).flat(); if (!navigator.share) { location.href = `mailto:?subject=${encodeURIComponent(o.t)}&body=${encodeURIComponent(ta.value)}`; return; }
+        try { await navigator.share({ title: o.t, text: ta.value, ...(all.length ? { files: all } : {}) }); } catch (e) { if (e.name !== "AbortError") toast("The share screen didn't open. Try again, or use Copy text."); } };
+      return () => { live = false; };
+    });
+  }
+  async function pull(url, name) { const r = await fetch(url); if (!r.ok) throw new Error("That file didn't load. Try again."); const b = await r.blob(), t = b.type || "application/octet-stream", x = { "application/pdf": "pdf", "image/png": "png", "image/webp": "webp" }[t] || (/^image/.test(t) ? "jpg" : (/\.(\w{2,4})(\?|$)/.exec(url) || [])[1] || "pdf"); return new File([b], `${name}.${x}`, { type: t }); }
 
   /* ---------- units ---------- */
   function units() {
@@ -126,7 +182,8 @@
   function unitSheet(title, all, mixed) {
     all = all.slice().sort((a, b) => (a.rec < b.rec ? -1 : 1)); const ca = all.filter((x) => x.ca).length;
     const one = (x) => row(x.sn || "No serial", `${mixed ? `${sh(x.g)}, ${X.nice(x.color)}. ` : ""}Bay ${x.bay}, arrived ${X.fds(x.rec)}${x.ca ? ", California only" : ""}`, "", dq(x.sn || String(x.id)), mixed ? sw(x.color) : "");
-    sheet(title, `<p style="padding:12px 0 8px">${pl(all.length, "unit")}, oldest first.${ca && ca < all.length ? ` ${n(ca)} can ship to California only.` : ""}</p>${all.length > 8 ? '<input type="search" class="flt" autocomplete="off" placeholder="Part of a serial or a bay" aria-label="Filter these units">' : ""}<div class="fl"></div>`, (el) => {
+    const list = () => ({ t: "CFMOTO units", x: para(`CFMOTO inventory: ${pl(all.length, "unit")} on hand`, mixT(all), snT(all), `As of ${stamp(dash.as_of)}.`) });
+    sheet(title, `<p style="padding:12px 0 8px">${pl(all.length, "unit")}, oldest first.${ca && ca < all.length ? ` ${n(ca)} can ship to California only.` : ""}</p>${all.length > 8 ? '<input type="search" class="flt" autocomplete="off" placeholder="Part of a serial or a bay" aria-label="Filter these units">' : ""}<div class="fl"></div>${all.length ? `<div class="acts">${shareB(list, "Share this list")}</div>` : ""}`, (el) => {
       const f = el.querySelector(".flt"), go = () => { const v = f ? up(f.value) : ""; el.querySelector(".fl").innerHTML = long(all.filter((x) => !v || up(x.sn).includes(v) || up(x.bay).includes(v)), one) || '<p class="none">Nothing matches.</p>'; }; if (f) f.oninput = go; go(); });
   }
 
@@ -158,7 +215,7 @@
   const sun = (d) => X.add(d, -X.D(d).getDay()), L = { v: "out", wk: {}, d: null }, chev = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   function loads() {
     seg("lSeg", [["out", "Shipped"], ["in", "Received"], ["up", "Coming up"]], L.v);
-    const src = L.v === "out" ? B.outs : L.v === "in" ? B.ins : B.books, k = L.v === "up" ? "day" : "d", by = X.group(src, (x) => x[k]), all = [...by.keys()].sort(); if (!L.wk[L.v]) L.wk[L.v] = sun(L.v === "up" ? all[0] || B.today : B.today);
+    const src = L.v === "out" ? B.outs : L.v === "in" ? B.ins : B.books, k = L.v === "up" ? "day" : "d", by = X.group(src, (x) => x[k]), all = [...by.keys()].sort(); if (!L.wk[L.v]) L.wk[L.v] = sun((L.v === "up" ? all[0] : all[all.length - 1]) || B.today);
     const w = L.wk[L.v], ds = Array.from({ length: 7 }, (_, i) => X.add(w, i)), ct = ds.map((d) => (by.get(d) || []).length), max = Math.max(1, ...ct);
     $("wk").innerHTML = `<button type="button" data-w="-7" aria-label="Earlier week" ${!all.length || w <= all[0] ? "disabled" : ""}>${chev("M15 5l-7 7 7 7")}</button><span>${X.fds(w)} to ${X.fds(ds[6])}</span><button type="button" data-w="7" aria-label="Later week" ${!all.length || ds[6] >= (L.v === "up" ? all[all.length - 1] : B.today) ? "disabled" : ""}>${chev("M9 5l7 7-7 7")}</button>`;
     $("days").innerHTML = ds.map((d, i) => `<button type="button" data-day="${d}" ${press(d === L.d)} aria-label="${X.fdw(d)}: ${ct[i]}"><span>${ct[i] || ""}<i style="--h:${ct[i] ? Math.max(4, ct[i] / max * 74) : 0}px"></i></span>${X.fd(d, { weekday: "short" })}<br>${+d.slice(8)}</button>`).join("");
@@ -178,7 +235,8 @@
   function shade() { const by = X.group(deals, (d) => d.state); $("usa").querySelectorAll("path").forEach((p) => { const a = by.get(p.dataset.st), v = a ? sum(a, (d) => d.n) : 0, c = [a ? (v ? "s" + lv(v) : "w") : "", p.dataset.st === st ? "on" : ""].filter(Boolean).join(" "); if (c) p.setAttribute("class", c); else p.removeAttribute("class"); }); }
   function dealer(key) {
     const d = deals.find((x) => x.key === key); if (!d) return; const mix = (a, f) => [...X.group(a, (x) => x.g + "|" + x.color)].map(([k, z]) => { const [g, c] = k.split("|"); return { g, c, n: sum(z, f) }; }).sort((a, b) => b.n - a.n).map((r) => `<div class="got"><div>${art(r.g, r.c)}</div><span>${esc(sh(r.g))} in ${esc(X.nice(r.c))}</span><b>${n(r.n)}</b></div>`).join(""), lo = [...X.group(d.outs, (o) => X.refBase(o.ref))], bk = B.books.find((b) => b.out && X.plainName(b.dealer) === X.plainName(d.name));
-    sheet(d.name, `<p style="padding-top:12px">${esc([d.city, X.STATES[d.state] || d.state].filter(Boolean).join(", "))}</p><div class="trio"><div><b>${n(d.n)}</b>received</div><div><b>${n(lo.length)}</b>${lo.length === 1 ? "load" : "loads"}</div><div><b>${n(d.w)}</b>on order</div></div>${bk ? `<p><strong>Next pickup:</strong> ${X.fdw(bk.day)} at ${X.clock(bk.time)}${bk.n ? `, ${pl(bk.n, "unit")}` : ""}.</p>` : ""}
+    const say = () => ({ t: `CFMOTO units for ${d.name}`, x: para(row_(d.name, [d.city, X.STATES[d.state] || d.state].filter(Boolean).join(", ")), d.n ? row_(`Shipped since ${X.fds(B.first)}: ${pl(d.n, "CFMOTO unit")} on ${pl(lo.length, "load")}`, mixT(d.outs)) : "", d.w ? row_(`Still on order: ${pl(d.w, "unit")}`, mixT(d.open, (x) => x.n)) : "", bk ? `Next pickup: ${X.fdw(bk.day)} at ${X.clock(bk.time)}${bk.n ? `, ${pl(bk.n, "unit")}` : ""}` : "", `As of ${stamp(dash.as_of)}.`) });
+    sheet(d.name, `<p style="padding-top:12px">${esc([d.city, X.STATES[d.state] || d.state].filter(Boolean).join(", "))}</p><div class="trio"><div><b>${n(d.n)}</b>received</div><div><b>${n(lo.length)}</b>${lo.length === 1 ? "load" : "loads"}</div><div><b>${n(d.w)}</b>on order</div></div>${bk ? `<p><strong>Next pickup:</strong> ${X.fdw(bk.day)} at ${X.clock(bk.time)}${bk.n ? `, ${pl(bk.n, "unit")}` : ""}.</p>` : ""}<div class="acts">${shareB(say, "Share")}</div>
       ${d.n ? `<h3 class="dh">Received</h3>${mix(d.outs, () => 1)}` : ""}${d.w ? `<h3 class="dh">Still on order</h3>${mix(d.open, (x) => x.n)}${d.open.slice().sort(soon).map((l) => row(`Load ${l.arcbest_ref}`, pick(l), n(l.n), dq(l.arcbest_ref))).join("")}` : ""}${lo.length ? `<h3 class="dh">Loads shipped</h3>${long(lo, ([r, a]) => row(X.fdw(a[0].d), "Load " + r, n(a.length), dq(r)))}` : ""}`);
   }
 
@@ -245,7 +303,8 @@
     } catch (e) { fail(e); } finally { $("busy").hidden = true; }
   }
   const bolRow = (l) => `<div class="row"><span><strong>${esc(l.party || l.ref)}</strong><small>${esc(`${l.direction}, ${X.fds(l.date)}, ${l.ref}${l.order_no ? `, order ${l.order_no}` : ""}`)}</small></span>${(l.bols || []).map((b, i, a) => `<button type="button" class="btn" data-file="${esc(b.id)}">View${a.length > 1 ? " " + (i + 1) : ""}</button>`).join("") || "<small>Not scanned yet</small>"}</div>`;
-  async function bolFor(ref) { $("busy").hidden = false; try { const r = await bol("list", { query: ref }), ls = (r.loads || []).filter((l) => l.bols && l.bols.length && up(X.refBase(l.ref)) === up(X.refBase(ref))); sheet("Signed BOL", ls.map(bolRow).join("") || '<p class="none">No signed BOL is on file yet. Paperwork is scanned the same day the load is finished.</p>'); } catch (e) { fail(e); } finally { $("busy").hidden = true; } }
+  const bolsOf = async (ref) => ((await bol("list", { query: ref })).loads || []).filter((l) => l.bols && l.bols.length && up(X.refBase(l.ref)) === up(X.refBase(ref)));
+  async function bolFor(ref) { $("busy").hidden = false; try { const ls = await bolsOf(ref); sheet("Signed BOL", ls.map(bolRow).join("") || '<p class="none">No signed BOL is on file yet. Paperwork is scanned the same day the load is finished.</p>'); } catch (e) { fail(e); } finally { $("busy").hidden = true; } }
   function bolSearch() {
     sheet("Signed BOLs", '<form class="bf" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:14px 0 6px"><input type="search" autocomplete="off" enterkeyhint="search" placeholder="Load, order or dealer" aria-label="Search signed BOLs"><button class="btn primary">Search</button></form><div class="fl"></div>', (el) => {
       const f = el.querySelector("form"), out = el.querySelector(".fl"), go = async () => { const q = f.querySelector("input").value.trim(); if (q && q.length < 3) return; out.innerHTML = '<p class="said">Loading</p>'; try { const r = await bol("list", { query: q, from: X.add(B.today, -6), to: B.today, direction: "ALL", missing: false }); out.innerHTML = `<p class="fine">${q ? `Matching "${esc(q)}"` : "Last 7 days"}</p>` + (long(r.loads || [], bolRow) || '<p class="none">No signed BOLs found.</p>'); } catch (e) { out.innerHTML = `<p class="said">${esc(e.message)}</p>`; } };
@@ -282,6 +341,7 @@
     if (d.o) { const c = items.find((x) => x.i === d.o); if (!c) return; return sheet(iName(c), `<div class="trio"><div><b>${n(c.onHand)}</b>on hand</div><div><b>${n(c.onOrder)}</b>ordered</div><div><b>${n(Math.abs(c.onHand - c.onOrder))}</b>${c.onHand < c.onOrder ? "short" : "free"}</div></div>` + long(B.open.filter((l) => up(l.item_number) === c.i).sort(soon), oRow)); }
     if (d.find) { const s = new Set(d.find.split("\n").map(up)); return unitSheet("Units on hand", B.inv.filter((x) => s.has(up(x.item))), true); }
     if (d.go) { if (["orders", "loads", "units"].includes(d.go)) { if (stack.length) shut(); return show(d.go); } return GO[d.go] && GO[d.go](); }
+    if (d.share) { const s = shares[d.share % 60]; if (s && s.k === +d.share) shareSheet(s.f()); return; }
     if (d.photos) return photos(d.photos); if (d.bol) return bolFor(d.bol); if (d.file) return file(d.file); if (d.img) return sheet(d.cap, `<img class="full" src="${esc(d.img)}" alt="${esc(d.cap)} photo">`);
     if (d.v) { if (b.parentNode.id === "oSeg") { oV = d.v; return orders(); } L.v = d.v; L.d = null; return loads(); }
     if (d.w) { L.wk[L.v] = X.add(L.wk[L.v], +d.w); L.d = null; return loads(); } if (d.day) { L.d = L.d === d.day ? null : d.day; return loads(); }
@@ -293,5 +353,6 @@
   window.App = { $, S, esc, toast, cfg: C, openModal: (t, h, btns) => sheet(t, `<div class="said" style="font-weight:400">${h}</div><div class="acts">${btns.map((x, i) => `<button type="button" class="go${x.cls ? "" : " ln"}" data-i="${i}">${esc(x.label)}</button>`).join("")}</div>`, (el) => { el.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { shut(); const f = btns[+b.dataset.i].onClick; if (f) f(); })); }), closeModal: shut };
   window.Hub = { ask: async (q) => ask(q) };
 
-  const s0 = store.get(); if (s0 && s0.token) { Object.assign(S, s0); window.addEventListener("load", open, { once: true }); } else $("login").hidden = false;
+  const s0 = store.get(); if (s0 && s0.token) { Object.assign(S, s0); window.addEventListener("load", open, { once: true }); } else { $("login").hidden = false; copy.clear(); }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register(ROOT + "m/sw.js", { scope: ROOT + "m/" }).catch(() => {});
 })();

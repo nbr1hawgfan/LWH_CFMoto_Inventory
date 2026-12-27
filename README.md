@@ -107,16 +107,21 @@ Backend: edge function `cfmoto-hub` (`verify_jwt` off) + `supabase/sql/10_hub.sq
 ## Phone version (`m/`)
 `https://cfmoto.logisticswarehouse.net/m/` is the same app laid out for phones: Units (model and color picker), Orders, Ask, Loads, Dealers, and under More
 the tag scanner, load builder, load securement training, bays and signed BOLs. Nothing in the full version links to it yet; share the address to use it.
-- Its own files are only `m/index.html`, `m/mobile.css`, `m/mobile.js`, `m/manifest.json`. Everything else is shared from this folder: `config.js`, `brain.js` (counts and Ask),
+- Its own files are only `m/index.html`, `m/mobile.css`, `m/mobile.js`, `m/manifest.json`, `m/sw.js`. Everything else is shared from this folder: `config.js`, `brain.js` (counts and Ask),
   `units.js` (drawings), `voice.js`, `training-core.js`, the scanner and the US map. A change to one of those changes both versions, so check both.
 - `id` in `m/manifest.json` must stay `/m/`. Browsers read it from the top of the site, so `./` there means the full version and the two install as one app.
-- Same PINs, sessions and backend. No database or server change.
+- Same PINs, sessions and backend, plus one small Edge Function of its own, `cfmoto-mobile` (verify_jwt off, checks the session itself).
+- Stay signed in: with the box ticked at sign-in, the app calls `cfmoto-mobile` once a day and the session runs 30 days from the last use. Without it, 10 hours as before.
+  To cut off a lost phone, change that person's PIN **from a different login**; changing your own PIN does not end your other sessions.
+- No signal: `m/sw.js` keeps the app files and `mobile.js` keeps the last data in IndexedDB (`cfmoto-m`). Shown with the time of the numbers, for up to 7 days; erased at sign-out.
+- Share: builds an editable message, and can attach the signed BOL and up to 10 dock photos. Bays, control numbers and LWH's name are left out of the message.
 - Models and colors come from the item list and the inventory, so new ones show up by themselves. Load builder picks up any model with a crate length on the item list.
-- After changing `mobile.js` or `mobile.css`, raise the `?v=` numbers in `m/index.html`.
+- For every release, raise the `?v=` numbers in `m/index.html` and `V` in `m/sw.js` to the same number. Phones with no signal keep using the old files until then.
 - It downloads every unit and the full history when it opens, like the full version (about 360 KB on Dec 26 2026). Plan a lighter feed before inventory reaches the thousands.
 - Cycle counts, 4x6 tags, uploads, exports and users stay in the full version.
 
 ## Version
+Phone version 1.1.0 (2026-12-27): stay signed in, share, and open with no signal. Loads opens on the latest week with activity.
 Phone version 1.0.1 (2026-12-27): installs as its own app, separate from the full version. Anyone who installed 1.0.0 needs to remove it and install again.
 Phone version 1.0.0 (2026-12-26): first release of `m/`.
 5.2.0 (2026-12-26): Dealer map with pins, unit line-ups by model and color, and Play the rollout. "Play Logistics" (how phones hear it) works as "Hey Logistics". Ask knows "what models are we out of". The Home map now counts units the same way as Ask and the dealer map, so the totals agree.
