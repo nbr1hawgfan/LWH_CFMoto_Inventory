@@ -104,7 +104,19 @@ Backend: edge function `cfmoto-hub` (`verify_jwt` off) + `supabase/sql/10_hub.sq
 ## Dealer map (5.2)
 `dealers.js` draws it. `geo/us-map.json` is the state outlines (us-atlas, public Census data, ISC license), `geo/places.json` is city and ZIP locations (zipcodes, BSD license), so no map service, key or cost. A pin sits on the delivery city on the order; if the city isn't in the list, on the ZIP. Loads from before the orders list use `config.js` > `dealerCities`.
 
+## Phone version (`m/`)
+`https://cfmoto.logisticswarehouse.net/m/` is the same app laid out for phones: Units (model and color picker), Orders, Ask, Loads, Dealers, and under More
+the tag scanner, load builder, load securement training, bays and signed BOLs. Nothing in the full version links to it yet; share the address to use it.
+- Its own files are only `m/index.html`, `m/mobile.css`, `m/mobile.js`, `m/manifest.json`. Everything else is shared from this folder: `config.js`, `brain.js` (counts and Ask),
+  `units.js` (drawings), `voice.js`, `training-core.js`, the scanner and the US map. A change to one of those changes both versions, so check both.
+- Same PINs, sessions and backend. No database or server change.
+- Models and colors come from the item list and the inventory, so new ones show up by themselves. Load builder picks up any model with a crate length on the item list.
+- After changing `mobile.js` or `mobile.css`, raise the `?v=` numbers in `m/index.html`.
+- It downloads every unit and the full history when it opens, like the full version (about 360 KB on Dec 26 2026). Plan a lighter feed before inventory reaches the thousands.
+- Cycle counts, 4x6 tags, uploads, exports and users stay in the full version.
+
 ## Version
+Phone version 1.0.0 (2026-12-26): first release of `m/`.
 5.2.0 (2026-12-26): Dealer map with pins, unit line-ups by model and color, and Play the rollout. "Play Logistics" (how phones hear it) works as "Hey Logistics". Ask knows "what models are we out of". The Home map now counts units the same way as Ask and the dealer map, so the totals agree.
 5.1.0 (2026-12-26): "Hey Logistics" (`voice.js`): speak a question and the app answers out loud, with a little small talk. Uses the browser's own speech, so it costs nothing. Talk back and Hands-free switches on the Ask page; Hands-free is off by default and not offered on iPhone or iPad.
 5.0.1 (2026-12-26): Ask keeps only the newest answer open, folds earlier ones to a line, and has Clear answers and Remove. Spoken model names ("you 10", "z ten dash four") are understood.

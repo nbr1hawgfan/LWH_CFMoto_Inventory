@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#001A21"><meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CFMOTO">
+<title>CFMOTO Inventory</title>
+<!-- Phone version. Shared files (config, brain, units, voice, training, scanner, map) come from the folder above, so both versions stay in step. -->
+<base href="../">
+<link rel="manifest" href="m/manifest.json">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="m/mobile.css?v=1.0.0">
+</head>
+<body>
+<main id="login" hidden>
+  <div class="hail"><b>CFMOTO</b><p>From our dock<br>to <em>your dealers.</em></p></div>
+  <form id="loginF"><h1>Inventory</h1><p>Logistics Warehouse, Inc. for ArcBest</p>
+    <label for="pin">Your 6-digit PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8">
+    <button class="go" id="loginB">Sign in</button><p id="loginM" class="bad" role="alert"></p></form>
+</main>
+
+<div class="app" id="app" hidden>
+  <header class="top"><b>CFMOTO</b><button type="button" id="sync" aria-label="Refresh"></button>
+    <button type="button" class="ic" data-go="scan" aria-label="Scan a unit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M11 8v8M14 8v8M17 8v8"/></svg></button><button type="button" id="more">More</button></header>
+  <main class="scr" id="scr">
+    <section data-s="units">
+      <div class="pick" id="pick" role="group" aria-label="Model"></div>
+      <div class="stage"><div class="car" id="car" tabindex="0" aria-label="Units by model, swipe to change"></div>
+        <h2 class="name" id="uName" aria-live="polite"></h2><div class="cols" id="cols" role="group" aria-label="Paint color"></div></div>
+      <div class="nums" id="nums"></div>
+      <div class="pad"><h2 id="floorH"></h2><div id="floor"></div></div>
+    </section>
+    <section data-s="orders" hidden><div class="lead" id="oLead"></div><div class="pad"><div class="seg" id="oSeg"></div><div id="oList"></div><p class="fine" id="oFine"></p></div></section>
+    <section data-s="ask" hidden>
+      <form class="askf" id="askF"><label for="askQ">Ask about anything here</label><input id="askQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Model, dealer, date"><button class="go">Ask</button>
+        <button type="button" class="go mic" data-mic hidden>Speak a question</button></form>
+      <div id="askOut"></div><div class="pad" id="askEx"></div>
+      <div class="pad vo" id="voiceOpts" hidden><button type="button" id="vTalk"></button><button type="button" id="vHands"></button></div>
+    </section>
+    <section data-s="loads" hidden><div class="pad"><div class="seg" id="lSeg"></div><div class="wk" id="wk"></div><div class="days" id="days"></div><div id="lList"></div></div></section>
+    <section data-s="dealers" hidden>
+      <div class="usa"><svg id="usa" viewBox="0 0 975 610" role="img" aria-label="Units shipped by state"></svg><p id="usaSay"></p></div>
+      <div class="pad"><input id="dQ" type="search" autocomplete="off" placeholder="Find a dealer, city or state" aria-label="Find a dealer, city or state"><div id="dList"></div></div>
+    </section>
+  </main>
+  <nav class="nav" id="nav" aria-label="Screens"></nav>
+  <div class="veil" id="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shH"><header><h2 id="shH" tabindex="-1"></h2><button type="button" id="shBack">Back</button><button type="button" id="shX">Close</button></header><div id="shB"></div></div></div>
+  <div id="voiceBar" class="voice" hidden role="status"><div><strong id="vbTitle"></strong><span id="vbText"></span></div><button type="button" id="vbStop">Cancel</button></div>
+  <div id="busy" hidden role="status"><p>Loading</p></div>
+</div>
+<div id="toast" hidden role="status"></div>
+<button type="button" id="logoutBtn" hidden></button>
+
+<script src="config.js"></script>
+<script src="brain.js"></script>
+<script src="units.js"></script>
+<script src="training-core.js"></script>
+<script src="assets/js/zxing/zxing-reader.js" defer></script>
+<script src="assets/js/scanner.js" defer></script>
+<script src="m/mobile.js?v=1.0.0"></script>
+<script src="voice.js"></script>
+<!-- LWH-USAGE-START: anonymous app-usage ping (see hub.logisticswarehouse.net/usage/) -->
+<script>
+(function () {
+  var APP = 'CFMoto Inventory';
+  var URL_ = 'https://tjivcqxnkftujceumdtx.supabase.co/rest/v1/rpc/log_app_usage';
+  var KEY = 'sb_publishable_PYlWSW6-Gi-QZl91IXUq0Q_W5mO3sDT';
+  var ls = {}; try { ls = window.localStorage || {}; } catch (e) {}
+  function get(k) { try { return ls.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { ls.setItem(k, v); } catch (e) {} }
+  var dev = get('lwhUsageDev');
+  if (!dev) { dev = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2)); set('lwhUsageDev', dev); }
+  var standalone = !!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone);
+  function queue() { try { return JSON.parse(get('lwhUsageQ') || '[]'); } catch (e) { return []; } }
+  function send(row) {
+    return fetch(URL_, { method: 'POST', keepalive: true, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(row) })
+      .then(function (r) { if (!r.ok) throw 0; });
+  }
+  function flush() {
+    var q = queue(); if (!q.length || !navigator.onLine) return;
+    set('lwhUsageQ', '[]');
+    q.forEach(function (row) { send(row).catch(function () { var r = queue(); r.push(row); set('lwhUsageQ', JSON.stringify(r.slice(-50))); }); });
+  }
+  function track(event) {
+    var row = { p_app: APP, p_event: event || 'open', p_device: dev, p_path: location.pathname, p_standalone: standalone, p_at: new Date().toISOString() };
+    send(row).then(flush).catch(function () { var q = queue(); q.push(row); set('lwhUsageQ', JSON.stringify(q.slice(-50))); });
+  }
+  window.lwhTrack = track; // optional: lwhTrack('bol_created') to count a feature
+  var last = Date.now(); track('open');
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && Date.now() - last > 30 * 60 * 1000) { last = Date.now(); track('open'); }
+  });
+  window.addEventListener('online', flush);
+})();
+</script>
+<!-- LWH-USAGE-END -->
+</body>
+</html>
