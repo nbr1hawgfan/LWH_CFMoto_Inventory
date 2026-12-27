@@ -104,6 +104,13 @@ Backend: edge function `cfmoto-hub` (`verify_jwt` off) + `supabase/sql/10_hub.sq
 ## Dealer map (5.2)
 `dealers.js` draws it. `geo/us-map.json` is the state outlines (us-atlas, public Census data, ISC license), `geo/places.json` is city and ZIP locations (zipcodes, BSD license), so no map service, key or cost. A pin sits on the delivery city on the order; if the city isn't in the list, on the ZIP. Loads from before the orders list use `config.js` > `dealerCities`.
 
+## Carrier map (5.3)
+`carriers.js`, on the Carriers tab. ArcBest and LWH sign-ins only (admin and lwh roles); the CFMOTO customer sign-in doesn't see the tab or the Ask answers about carriers. A single load's history still names its carrier for everyone, as before.
+- Carrier names come from the WMS shipping record. `brain.js` > `carrierNames` counts different spellings together ("Yopo" and "Yopo Expedite", "MP Carrier" and "MP Carriers", one letter off on a long name). `BROKERS` there lists names that are brokers, not trucks (MoLo, Arrive): the load counts, but not as a carrier.
+- A unit re-scanned with no carrier takes the carrier on the rest of its load.
+- Lanes counts loads per state and the loads on open orders still to go there. A load with stops in two states counts in both.
+- Not recorded anywhere yet: where a carrier is based, or its MC / DOT number.
+
 ## Phone version (`m/`)
 `https://cfmoto.logisticswarehouse.net/m/` is the same app laid out for phones: Units (model and color picker), Orders, Ask, Loads, Dealers, and under More
 the tag scanner, load builder, load securement training, bays and signed BOLs. Nothing in the full version links to it yet; share the address to use it.
@@ -121,6 +128,8 @@ the tag scanner, load builder, load securement training, bays and signed BOLs. N
 - Cycle counts, 4x6 tags, uploads, exports and users stay in the full version.
 
 ## Version
+5.3.0 (2026-12-27): Carriers tab: who hauls each load out, carriers that come back, lanes by state with loads still to come, Play the loads. Ask knows "which carriers go to Ohio" and "how many loads did Yopo haul".
+Phone version 1.2.1 (2026-12-27): Ask answers the carrier questions for ArcBest and LWH sign-ins.
 Phone version 1.2.0 (2026-12-27): warehouse picker for units, loads, bays and Ask. Shows by itself once a second building has units, history or bookings. SQL `11_hub_warehouses.sql`.
 Phone version 1.1.1 (2026-12-27): names for the new dock photo types.
 Phone version 1.1.0 (2026-12-27): stay signed in, share, and open with no signal. Loads opens on the latest week with activity.

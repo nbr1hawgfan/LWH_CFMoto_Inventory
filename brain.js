@@ -33,6 +33,34 @@
   /* a dealer's name with the typing differences taken out, and how many letters apart two names are */
   const plainName = (s) => up(s).replace(/&/g, " AND ").replace(/['\u2019.]/g, "").replace(/\b(LLC|INC|CO|THE)\b/g, " ").replace(/MOTOSPORT/g, "MOTORSPORT").replace(/POWER SPORT/g, "POWERSPORT").replace(/[^A-Z0-9]+/g, " ").trim();
   const apart = (a, b) => { if (Math.abs(a.length - b.length) > 1) return 9; const p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let q = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, q + (a[i - 1] !== b[j - 1])); q = t; } } return p[b.length]; };
+  /* ---------- carriers: one name per trucking company, however it was typed ---------- */
+  // Names here that are brokers, not the truck that came: the load counts, but not as a carrier
+  const BROKERS = [[/^MOLO\b/, "MoLo"], [/^ARRIVE\b|^ARVY\b/, "Arrive Logistics"]];
+  const broker = (s) => (BROKERS.find(([re]) => re.test(up(s))) || [])[1] || "";
+  const SAME = { TRANS: "TRANSPORT", TRANSPORTATION: "TRANSPORT", CARRIERS: "CARRIER", XPRESS: "EXPRESS", TRUCK: "TRUCKING", TRUCKS: "TRUCKING", MILES: "MILE" };
+  const PLAIN = new Set(["TRANSPORT", "CARRIER", "EXPRESS", "TRUCKING", "FREIGHT", "LOGISTICS", "CARGO", "EXPEDITE", "SOLUTIONS", "NETWORK", "EXCLUSIVE"]);
+  const words = (s) => up(s).replace(/\(.*$/, "").replace(/['\u2019.]/g, "").replace(/\s*&\s*/g, " AND ").replace(/[^A-Z0-9]+/g, " ").trim().split(" ").filter((w) => w && !/^(LLC|INC|CO|CORP|LTD|GROUP|SYS|SYSTEMS?)$/.test(w)).map((w) => SAME[w] || w);
+  function carrierNames(list) {      // every spelling -> { key, name }
+    const n = new Map(); list.forEach((c) => { const t = up(c); if (t) n.set(t, (n.get(t) || 0) + 1); });
+    const full = new Map(), stem = new Map(), to = new Map(); [...n.keys()].forEach((c) => { const w = words(c), k = w.join(""), t = w.slice(); while (t.length > 1 && PLAIN.has(t[t.length - 1])) t.pop(); full.set(c, k); stem.set(c, t.join("")); });
+    const bare = new Set([...full].filter(([c, k]) => k === stem.get(c) && k.length > 2).map(([, k]) => k)); [...n.keys()].forEach((c) => to.set(c, bare.has(stem.get(c)) ? stem.get(c) : full.get(c)));
+    const keys = [...group([...to], ([, k]) => k)].map(([k, a]) => [k, sum(a, ([c]) => n.get(c))]).sort((a, b) => b[1] - a[1]), fix = new Map();      // one letter off on a long name is a typing slip
+    keys.forEach(([k], i) => { const h = k.length > 11 && keys.slice(0, i).find(([x]) => !fix.has(x) && apart(k, x) <= 1); if (h) fix.set(k, h[0]); }); to.forEach((k, c) => fix.has(k) && to.set(c, fix.get(k)));
+    const name = new Map(); group([...to], ([, k]) => k).forEach((a, k) => name.set(k, carName(a.map(([c]) => c).sort((x, y) => (y === k) - (x === k) || n.get(y) - n.get(x) || y.length - x.length)[0])));
+    return (c) => { const k = to.get(up(c)); return k ? { key: k, name: name.get(k) } : null; };
+  }
+  const carName = (s) => up(s).replace(/\s+(LLC|INC)\.?$/, "").toLowerCase().replace(/[a-z0-9]+(?:'[a-z]+)?/g, (w) => (/\d/.test(w) || (w.length < 4 && !/^(and|the|of|fox|sky|max|big|red|sea|mid|new|son|two|pro|lyn|go|am|tin|sys|eye|ex|cox|oak|kar|day)$/.test(w)) || !/[aeiouy]/.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)));
+  /* loads by truck: { ref, d, car, rows, stops } out, and { ref, d, car, n } in */
+  function loadsByCarrier(B) {
+    if (B.trucks) return B.trucks;
+    const who = carrierNames([...B.outs, ...B.ins].map((x) => x.car).filter((c) => c && !broker(c))), pickCar = (a) => { const c = a.map((x) => x.car).filter(Boolean), t = c.find((x) => !broker(x)); return t ? who(t) : c.length ? { key: "", name: broker(c[0]), broker: true } : { key: "", name: "Not recorded", broker: true }; };
+    const outs = [...group(B.outs, (x) => refBase(x.ref) || "R" + x.rc)].map(([ref, a]) => ({ ref, d: a[0].d, car: pickCar(a), rows: a, n: a.length, states: [...new Set(a.map((x) => up(x.state)).filter(Boolean))] })).sort((a, b) => (a.d < b.d ? 1 : -1));
+    const ins = [...group(B.ins, (x) => x.rc || x.ref)].map(([ref, a]) => ({ ref, d: a[0].d, car: pickCar(a), n: a.length }));
+    const by = new Map(), at = (c) => { let v = by.get(c.key); if (!v) by.set(c.key, (v = { key: c.key, name: c.name, outs: [], ins: [] })); return v; };
+    outs.forEach((l) => l.car.broker || at(l.car).outs.push(l)); ins.forEach((l) => l.car.broker || at(l.car).ins.push(l));
+    return (B.trucks = { outs, ins, by });
+  }
+
   function build(raw, orders, master, typeNames, cities) {
     const M = new Map((master || []).map((m) => [up(m.item_number), m]));
     const T = new Map(TYPES.map((t) => [t.group, { ...t, name: (typeNames || {})[t.group] || t.group }]));
@@ -58,9 +86,11 @@
     const knownList = [...known], same = new Map(), looked = new Map(Object.entries(cities || {}).map(([n, c]) => [plainName(n), c]));
     const byName = (to) => { const n = plainName(to); if (!n) return null; if (!same.has(n)) { const c = looked.get(n), h = known.get(n) || (n.length > 11 && (knownList.find(([x]) => apart(n, x) <= 1) || [])[1]);
       same.set(n, h ? { dealer: h.dealer, city: h.city, state: h.state, zip: h.zip } : c ? { dealer: c[0], city: c[1], state: c[2], zip: "" } : null); } return same.get(n); };
+    // units re-scanned onto a load can come through with no carrier: the rest of that load has it
+    const carBy = new Map(); all.forEach((t) => { if (t.out && t.car && !(carBy.has(refBase(t.ref)) && broker(t.car))) carBy.set(refBase(t.ref), t.car); });
     const outs = [...lastOut.values()].map((t) => {
       const o = byRef.get(refBase(t.ref)) || [], hit = o.find((l) => up(l.item_number) === up(t.item)) || o[0], a = firstIn.get(k(t)), w = hit || byName(t.to);
-      return { ...t, dealer: w ? w.dealer : tc(t.to), state: w ? up(w.state) : "", city: w ? w.city : "", zip: w ? w.zip || "" : "", order: hit ? hit.order_no : "", inD: a ? a.d : "", inRef: a ? a.ref : "", inFrom: a ? a.shipper : "" };
+      return { ...t, car: t.car || carBy.get(refBase(t.ref)) || "", dealer: w ? w.dealer : tc(t.to), state: w ? up(w.state) : "", city: w ? w.city : "", zip: w ? w.zip || "" : "", order: hit ? hit.order_no : "", inD: a ? a.d : "", inRef: a ? a.ref : "", inFrom: a ? a.shipper : "" };
     }).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
     const ins = [...firstIn.values()].sort((a, b) => (a.d < b.d ? 1 : -1));
     const open = lines.filter((l) => Number(l.open_qty) > 0).map((l) => { const m = item(l.item_number); return { ...l, n: Number(l.open_qty), g: m.g || l.model_group || "", ca: m.ca, color: m.c || colorIn(l.model) }; });
@@ -195,7 +225,10 @@
 
     const has = (re) => re.test(q);
     const upcoming = has(/\bcoming\b|\bbooked\b|\bscheduled?\b|\bpick-?ups?\b|\bappointments?\b|\bexpect|\btomorrow\b|\bnext (week|\d)|\bnext (pick|load|truck|inbound|outbound)|\bwill\b|\barriving\b|\bupcoming\b|\bgoing out\b|\bdue\b|\bon the way\b|\b(is|are|'s) (shipping|leaving|going)\b/);
-    let intent = has(/\b(zero|no|without|0)\b[^?]*\b(inventory|stock|units?|on hand)\b|\bout of( stock)?\b|\bsold out\b/) && !has(/\border|\bship/) ? "out" : has(/\bvelocity\b|\bpace\b|\bhow fast\b|\brates?\b|\bper (ship |shipping |work )?day\b|\brun out\b|\bdays of (stock|supply|inventory)\b|\bbest sell|\bmost popular\b|\btop (model|sell)|\bfastest\b|\bslowest\b|\bships? the most\b|\bmoving\b/) ? "velocity"
+    const T = B.who ? loadsByCarrier(B) : null, cw = T && has(/\bcarriers?\b|\bhaul(s|ed|ing|ers?)?\b|\btruck(ing|ers?)\b|\blanes?\b|\bdedicated\b|\btruck compan/);
+    const inDealer = (w) => B.lines.some((l) => up(`${l.dealer} ${l.city}`).includes(w)), nq = ` ${up(q).replace(/&/g, " AND ").replace(/['.]/g, "").replace(/[^A-Z0-9]+/g, " ").trim()} `, isState = (w) => Object.values(STATES).some((s) => up(s) === w);
+    const cars = T ? [...T.by.values()].filter((c) => { const w = words(c.name); while (cw && w.length > 1 && PLAIN.has(w[w.length - 1])) w.pop(); if (cw && isState(w.join(" "))) return nq.includes(` ${up(c.name)} `); const t = (cw ? w.join(" ") : up(c.name).replace(/['.]/g, "").replace(/[^A-Z0-9]+/g, " ").trim()); return t.length > 2 && nq.includes(` ${t} `) && (cw || t.includes(" ") || (t.length > 3 && !inDealer(t))); }) : [];
+    let intent = cw || cars.length ? "carrier" : has(/\b(zero|no|without|0)\b[^?]*\b(inventory|stock|units?|on hand)\b|\bout of( stock)?\b|\bsold out\b/) && !has(/\border|\bship/) ? "out" : has(/\bvelocity\b|\bpace\b|\bhow fast\b|\brates?\b|\bper (ship |shipping |work )?day\b|\brun out\b|\bdays of (stock|supply|inventory)\b|\bbest sell|\bmost popular\b|\btop (model|sell)|\bfastest\b|\bslowest\b|\bships? the most\b|\bmoving\b/) ? "velocity"
       : has(/\bweigh|\bhow (big|long|tall|wide|heavy) (is|are|does)\b|\bdimensions?\b|\bcrate size\b|\bcubes?\b|\bcubic\b/) ? "size"
       : has(/\bfit\b|\bper (truck|trailer|load)\b|\bon (a|one|each) (truck|trailer)\b/) ? "fit"
       : has(/\benough\b|\bshort(age|ages)?\b|\bwaiting (on|for)\b|\bbehind\b|\bback-?order|\bneed(ed)?\b|\bowe\b/) ? "short"
@@ -213,9 +246,12 @@
       : has(/\bon hand\b|\bin stock\b|\bstock\b|\bhave\b|\binventory\b|\bhow many\b|\bstill\b|\bon the floor\b|\bleft\b|\bgot\b/) ? "onhand" : null;
     const f = { g: ids.length ? [] : readModels(q), c: readColors(q), item: ids.length ? ids[0].t : null };
     if (f.g.length && f.c.length > 1) { const own = f.c.filter((c) => [...B.master.values()].some((m) => { const i = B.item(m.item_number); return f.g.includes(i.g) && i.c === c; })); if (own.length) f.c = own; }   // "U10 in blue" is Twilight; Zephyr only comes on the Z10
+    f.cars = cars.length ? cars.map((c) => c.key) : null; if (intent === "carrier") f.lane = has(/\blanes?\b|\bdedicated\b/);
     f.dates = readDates(q, B, intent === "upcoming" || (intent === "orders" && upcoming));
-    f.dealers = readDealer(q, B);
-    f.state = f.dealers ? null : readState(raw, q);
+    // a carrier's own name isn't a place: "Ohio Trucking", "Phoenix Cargo"
+    const cut = (t) => cars.reduce((x, c) => x.replace(new RegExp(c.name.replace(/[^A-Za-z0-9]+/g, "[^A-Za-z0-9]+"), "ig"), " "), t), q1 = cut(q);
+    f.dealers = readDealer(q1, B);
+    f.state = f.dealers ? null : readState(cut(raw), q1);
     if (f.state === "CA" && !/\b(to|in) california\b|\bcalifornia dealers?\b|\b(to|in) CA\b/.test(q + raw)) { f.state = null; f.ca = true; }
     if (has(/\b(non|not)[ -]california\b|\b49[ -]state\b|\beverywhere\b/)) { f.ca = false; f.state = null; }
     const some = f.g.length || f.c.length || f.item || f.dates || f.dealers || f.state || f.ca != null;
@@ -232,7 +268,7 @@
     if (intent === "onhand" && (f.dealers || f.state)) intent = "shipped";
     const a = ANSWERS[intent](f, B, q); if (a.no) a.say = a.say.replace(/\) and (?=[UZ]10)/g, ") or "); a.intent = intent; a.f = f; a.q = raw; a.read = readBack(intent, f, B); return a;
   }
-  const NAMES = { out: "models with none on hand", who: "who received units", bay: "one bay", velocity: "how fast units ship", size: "crate size and weight", fit: "units per trailer", short: "what orders are waiting on", available: "units not on an order", oldest: "longest on the floor", dwell: "days in the building", orders: "open orders",
+  const NAMES = { carrier: "outbound carriers", out: "models with none on hand", who: "who received units", bay: "one bay", velocity: "how fast units ship", size: "crate size and weight", fit: "units per trailer", short: "what orders are waiting on", available: "units not on an order", oldest: "longest on the floor", dwell: "days in the building", orders: "open orders",
     upcoming: "booked at the dock", received: "units received", shipped: "units shipped", where: "bays", onhand: "units on hand", day: "one day at the dock" };
   const what = (f, B) => { const n = f.g.map((g) => (B.types.get(g) || {}).name || g); const w = [f.c.map(nice).join(" or "), f.item || n.join(" and "), ].filter(Boolean).join(" "); const x = f.ca === true ? "California-only" : f.ca === false ? "49-state" : ""; return [x, w].filter(Boolean).join(" "); };
   const readBack = (i, f, B) => [NAMES[i], what(f, B), f.dates ? f.dates.label : "", f.dealers ? f.dealers.slice(0, 2).join(", ") + (f.dealers.length > 2 ? ` and ${f.dealers.length - 2} more` : "") : "", f.state ? STATES[f.state] : ""].filter(Boolean);
@@ -248,6 +284,17 @@
   const since = (B) => `since ${fd(B.first)}`;
 
   const ANSWERS = {
+    carrier(f, B, q) {
+      const T = loadsByCarrier(B), hit = (l) => l.rows.some((r) => test(f)(r)) && inDates(f)(l) && (!f.cars || f.cars.includes(l.car.key)), ls = T.outs.filter(hit), named = ls.filter((l) => !l.car.broker), by = [...group(named, (l) => l.car.key)].sort((a, b) => b[1].length - a[1].length), tot = f.dates ? dayWord(f) : ` ${since(B)}`, st = (a) => [...new Set(a.flatMap((l) => l.states))];
+      const again = /\bmore than once\b|\brepeat|\bregular|\bcommon\b|\bmost\b|\btop\b|\boften\b|\bcame back\b/.test(q || ""), rows = (a) => a.map((l) => [fds(l.d), [...new Set(l.rows.map((r) => r.dealer + (r.state ? `, ${up(r.state)}` : "")))].join("; "), l.n, { ask: l.ref }]);
+      if (f.cars) { const n = [...new Set(f.cars.map((k) => T.by.get(k).name))], ins = f.cars.reduce((a, k) => a + T.by.get(k).ins.filter(inDates(f)).length, 0);
+        return { big: nf(ls.length), no: !ls.length, say: ls.length ? `${ls.length === 1 ? "load" : "loads"} out on ${n.join(" and ")}${to(f)}${tot}.` : `No loads out on ${n.join(" and ")}${to(f)}${tot}.`, more: [ls.length ? `${u(sum(ls, (l) => l.n))}, to ${st(ls).map((s) => STATES[s] || s).join(", ")}.` : "", ins ? `They also brought ${pl(ins, "load")} in.` : ""].filter(Boolean).join(" "), table: ls.length ? { head: ["Date", "Dealer", "Units", "Load"], num: [2], rows: rows(ls) } : null, go: ls.length ? { label: "See them on the carrier map", carriers: { car: f.cars[0] } } : null, next: ["Which carriers have come more than once?", "Which lanes have the most loads?"] }; }
+      if (f.lane && !f.state && !f.dealers) { const L = [...group(ls.flatMap((l) => l.states.map((s) => ({ s, l }))), (x) => x.s)].sort((a, b) => b[1].length - a[1].length), t = L[0];
+        return { big: nf(L.length), no: !L.length, say: `states have had loads out of Fort Smith${tot}.`, more: t ? `The busiest is ${STATES[t[0]] || t[0]}, with ${pl(t[1].length, "load")} on ${pl(new Set(t[1].filter((x) => !x.l.car.broker).map((x) => x.l.car.key)).size, "different carrier")}.` : "", table: { head: ["State", "Loads", "Carriers", "Units on order"], num: [1, 2, 3], rows: L.map(([s, a]) => [STATES[s] || s, a.length, new Set(a.filter((x) => !x.l.car.broker).map((x) => x.l.car.key)).size, sum(B.open.filter((o) => up(o.state) === s), (o) => o.n)]) }, go: { label: "See the lanes on the map", carriers: { view: "lane" } }, next: ["Which carriers have come more than once?"], stamp: true }; }
+      const show = again && !f.state && !f.dealers ? by.filter(([, a]) => a.length > 1) : by, no = ls.length - named.length;
+      return { big: nf(show.length), no: !show.length, say: show === by ? `${show.length === 1 ? "carrier has" : "carriers have"} hauled ${thing(f, B, 2)}${to(f)}${tot}.` : `${show.length === 1 ? "carrier has" : "carriers have"} taken more than one load out${tot}.`, more: [`${pl(ls.length, "load")} in all.`, show.length && show[0][1].length > 1 ? `${show[0][1][0].car.name} took the most: ${nf(show[0][1].length)}.` : show.length ? "No carrier has gone twice." : "", no ? `${pl(no, "load")} went through ${[...new Set(ls.filter((l) => l.car.broker).map((l) => l.car.name))].join(" and ")} with no truck recorded.` : ""].filter(Boolean).join(" "),
+        table: show.length ? { head: ["Carrier", "Loads", "To", "Last load"], num: [1], rows: show.map(([, a]) => [a[0].car.name, a.length, st(a).join(", "), fds(a[0].d)]) } : null, go: show.length ? { label: "See this on the carrier map", carriers: f.state ? { st: f.state } : show === by ? {} : { pick: "more" } } : null, next: ["Which carriers have come more than once?", "Which lanes have the most loads?"] };
+    },
     out(f, B) {
       const all = [...group([...B.master.values()].map((m) => ({ ...B.item(m.item_number), color: B.item(m.item_number).c })).filter((x) => x.g && test({ ...f, dealers: null, state: null, ca: null })(x)), (x) => x.g + "|" + x.color).keys()].map((k) => { const [g, c] = k.split("|"), is = (x) => x.g === g && x.color === c; return { g, c, h: B.inv.filter(is).length, o: sum(B.open.filter(is), (l) => l.n), last: (B.ins.find(is) || {}).d }; });
       const z = all.filter((x) => !x.h).sort((a, b) => b.o - a.o);
@@ -383,5 +430,5 @@
     return { big: nf(ids.length), say: "numbers looked up.", read: ["a list of numbers"], table: { head: ["Number", "What we found"], num: [], rows: ids.map((h) => { const a = h.kind === "unit" ? unitAnswer(h, B) : h.kind === "load" ? loadAnswer(h, B) : h.kind === "item" ? { say: `${B.inv.filter((x) => up(x.item) === h.t).length} on hand.` } : noId(h, B); return [h.kind === "none" ? h.t : { ask: h.t }, h.kind === "none" ? "Not in our records" : `${a.big && h.kind !== "item" ? a.big + ". " : ""}${a.say}`]; }) } };
   }
 
-  root.Brain = { build, plainName, ask, velocity, TYPES, COLORS, STATES, TRAILER, nice, iso, add, D, fd, fds, fdw, nf, pl, clock, group, sum, refBase, tc, up };
+  root.Brain = { build, plainName, loadsByCarrier, carName, ask, velocity, TYPES, COLORS, STATES, TRAILER, nice, iso, add, D, fd, fds, fdw, nf, pl, clock, group, sum, refBase, tc, up };
 })(typeof window !== "undefined" ? window : globalThis);

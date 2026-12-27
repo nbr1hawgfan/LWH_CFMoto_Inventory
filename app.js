@@ -136,6 +136,7 @@
     $("ordersTab").hidden = !S.features.open_orders;
     if (S.features.open_orders) $("txQ").placeholder = "Find a customer order # (400...), bill-to ref, serial, item # or dealer";
     $("usersTab").hidden = S.role !== "admin";
+    $("carriersTab").hidden = !isLwh();
     $("bolsTab").hidden = true;                       // shown once the server says this sign-in may see signed BOLs
     applyTerms();
     busy(true, "Loading inventory");
@@ -145,7 +146,7 @@
       if (S.features.cycle_counts && window.Counts) window.Counts.summary();
       if (window.Bols) await window.Bols.init();
       const hashTab = (location.hash || "").replace("#", "");
-      showTab(["inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "dealers", "tools", "training"].includes(hashTab) ? hashTab : "dashboard");
+      showTab(["inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "dealers", "carriers", "tools", "training"].includes(hashTab) ? hashTab : "dashboard");
     } catch (e) { fail(e); }
     finally { busy(false); }
   }
@@ -775,11 +776,13 @@
     if (name === "history" && !S.features.unit_history) name = "dashboard";
     if (name === "orders" && !S.features.open_orders) name = "dashboard";
     if (name === "users" && S.role !== "admin") name = "dashboard";
+    if (name === "carriers" && !isLwh()) name = "dashboard";      // ArcBest's carriers: ArcBest and LWH sign-ins only
+    if (S.tab === "carriers" && name !== "carriers" && window.CarrierMap) window.CarrierMap.stop();
     if (name === "bols" && !bolOn()) name = "dashboard";
     if (S.tab === "training" && name !== "training" && window.Training) window.Training.leave();   // stops the video
     S.tab = name;
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-    ["dashboard", "inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "dealers", "tools", "training"].forEach((t) => ($("tab-" + t).hidden = t !== name));
+    ["dashboard", "inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "dealers", "carriers", "tools", "training"].forEach((t) => ($("tab-" + t).hidden = t !== name));
     try { history.replaceState(null, "", name === "dashboard" ? location.pathname : "#" + name); } catch { /* ignore */ }
     if (name === "inventory" && !S.lastSearch) search(1);
     if (name === "transactions" && !S.tx) loadTx(false);

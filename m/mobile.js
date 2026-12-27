@@ -73,7 +73,7 @@
      Every unit, saved in / out event and dock booking knows its building. Open orders don't: an order can ship from either, so orders always count both. */
   const MAIN = "WHSE30", evWh = (id) => (src.raw.ev_wh || {})[id] || MAIN, wName = (c) => (whs.find((w) => w.code === c) || {}).short || c, multi = () => whs.length > 1, inW = (x) => !W || x.wh === W;
   function build(w) {
-    const r = src.raw, b = X.build(w ? { ...r, inv: r.inv.filter((x) => x[11] === w), tx: r.tx.filter((x) => evWh(x[2]) === w), bookings: (r.bookings || []).filter((x) => (x.wh || MAIN) === w) } : r, src.o, dash.item_master, C.typeNames, C.dealerCities);
+    const r = src.raw, b = X.build(w ? { ...r, inv: r.inv.filter((x) => x[11] === w), tx: r.tx.filter((x) => evWh(x[2]) === w), bookings: (r.bookings || []).filter((x) => (x.wh || MAIN) === w) } : r, src.o, dash.item_master, C.typeNames, C.dealerCities); b.who = isLwh();
     b.outs.forEach((x) => (x.wh = evWh(x.id))); b.ins.forEach((x) => (x.wh = evWh(x.id))); b.books.forEach((x) => (x.wh = x.wh || MAIN)); return b;
   }
   const only = (w) => at1[w] || (at1[w] = build(w));

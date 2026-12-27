@@ -1,6 +1,6 @@
 /* Lets the phone version open with no signal. Keeps the app's own files only; inventory is kept separately by mobile.js.
    Raise V with every release, along with the ?v= numbers in index.html and below. */
-const V = "1.2.0", CACHE = "cfmoto-m-" + V, WAIT = 4000;
+const V = "1.2.1", CACHE = "cfmoto-m-" + V, WAIT = 4000;
 const SHELL = ["./", "manifest.json", "mobile.css?v=" + V, "mobile.js?v=" + V, "../config.js", "../brain.js", "../units.js", "../voice.js", "../training-core.js", "../geo/us-map.json",
   "../assets/js/scanner.js", "../assets/js/zxing/zxing-reader.js", "../assets/js/zxing/zxing_reader.wasm", "../icons/icon-192.png",
   ...["display-latin-800-normal", "display-latin-900-normal", "display-latin-900-italic", "text-latin-400-normal", "text-latin-700-normal"].map((f) => `../assets/fonts/red-hat-${f}.woff2`)];

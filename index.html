@@ -55,6 +55,7 @@
           <button class="tab" data-tab="items" role="tab"><span>Models</span></button>
           <button class="tab" data-tab="baymap" role="tab"><span>Bay map</span></button>
           <button class="tab" data-tab="dealers" role="tab"><span>Dealers</span></button>
+          <button class="tab" data-tab="carriers" role="tab" id="carriersTab" hidden><span>Carriers</span></button>
         </div>
         <div class="more">
           <button class="more-btn more-d" type="button" aria-expanded="false">More</button>
@@ -443,13 +444,27 @@
         <select id="dmModel" aria-label="Model"></select><select id="dmShow" aria-label="Which dealers"><option value="all">Every dealer</option><option value="got">Received units</option><option value="wait">Waiting on an open order</option></select>
         <button type="button" class="btn primary" id="dmPlay">Play the rollout</button></div>
       <div class="dm-wrap">
-        <div class="dm-map" id="dmMap"><svg id="dmSvg" viewBox="0 0 975 610" role="group" aria-label="Map of CFMOTO dealers"><g id="dmG"><g id="dmStates"></g><g id="dmArcs"></g><g id="dmPins"></g></g></svg>
+        <div class="dm-map" id="dmMap"><svg id="dmSvg" viewBox="0 0 975 610" role="group" aria-label="Map of CFMOTO dealers"><g id="dmG"><g id="dmStates" class="us-st"></g><g id="dmArcs" class="us-ar"></g><g id="dmPins"></g></g></svg>
           <div class="dm-tip" id="dmTip" hidden></div><div class="dm-clock" id="dmClock" hidden><b></b><span></span></div>
           <div class="dm-zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">-</button><button type="button" data-z="all">Whole US</button></div>
           <div class="dm-key"><span><i class="got"></i>Received units</span><span><i class="both"></i>Received, more on order</span><span><i class="wait"></i>First order still open</span></div></div>
         <div class="dm-side" id="dmSide" aria-live="polite"></div>
       </div>
       <p class="fine" id="dmFine"></p>
+    </section>
+    <section class="panel dm" id="tab-carriers" hidden>
+      <div class="dm-bar"><div class="seg" id="cmView" role="group" aria-label="View"><button type="button" class="seg-btn active" data-v="car">Carriers</button><button type="button" class="seg-btn" data-v="lane">Lanes</button></div>
+        <div class="seg" id="cmDays"><button type="button" class="seg-btn" data-d="30">Last 30 days</button><button type="button" class="seg-btn active" data-d="90">Last 90 days</button><button type="button" class="seg-btn" data-d="0">All dates</button></div>
+        <select id="cmPick" aria-label="Which carriers"><option value="all">Every carrier</option><option value="more">Came more than once</option><option value="both">Also bring loads in</option></select>
+        <button type="button" class="btn primary" id="cmPlay">Play the loads</button></div>
+      <div class="dm-wrap">
+        <div class="dm-map" id="cmMap"><svg id="cmSvg" viewBox="0 0 975 610" role="group" aria-label="Map of outbound carriers"><g id="cmG"><g id="cmStates" class="us-st"></g><g id="cmArcs" class="us-ar"></g><g id="cmPins"></g></g></svg>
+          <div class="dm-tip" id="cmTip" hidden></div><div class="dm-clock" id="cmClock" hidden><b></b><span></span></div>
+          <div class="dm-zoom" id="cmZoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">-</button><button type="button" data-z="all">Whole US</button></div>
+          <div class="dm-key" id="cmKey"></div></div>
+        <div class="dm-side" id="cmSide" aria-live="polite"></div>
+      </div>
+      <p class="fine" id="cmFine"></p>
     </section>
 
     <!-- ============ Training ============ -->
@@ -1061,6 +1076,7 @@
 <script src="hub.js"></script>
 <script src="voice.js"></script>
 <script src="dealers.js"></script>
+<script src="carriers.js"></script>
 <script src="training.js"></script>
 <script src="tools/distance.js"></script>
 <script src="tools/tools.js"></script>

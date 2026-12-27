@@ -136,5 +136,5 @@
   svg.addEventListener("click", (e) => { if (moved) { moved = false; return; } const g = e.target.closest(".pin"), s = e.target.closest("[data-st]"); if (g) return pick(M.places[+g.dataset.i].k); if (s) { stop(); M.q = ""; const st = s.dataset.st; if (st === M.st) { M.st = M.key = null; draw(); side(); whole(); } else { M.st = st; M.key = null; draw(); side(); toState(st); } } });
   svg.addEventListener("keydown", (e) => { const g = e.target.closest(".pin"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(M.places[+g.dataset.i].k); } });
   addEventListener("resize", () => { if (S.tab === "dealers" && M.geo) size(); });
-  window.DealerMap = { show, open: (w) => { M.want = w; A.showTab("dealers"); }, _p: project, _m: M };
+  window.DealerMap = { show, open: (w) => { M.want = w; A.showTab("dealers"); }, geo, project, miles, PIN, home: L48(...HOME), _p: project, _m: M };
 })();
