@@ -4,6 +4,7 @@
   "use strict";
   const C = window.APP_CONFIG, X = window.Brain, U = window.UnitArt, KEY = "custapp_" + C.customer, $ = (i) => document.getElementById(i);
   const S = { token: null, name: "", role: "customer", features: {} }, STALE = 5 * 60000, LATE = 10, ROOT = new URL("../", location.href).href;
+  let src = null, whs = [], at1 = {}, W = ""; try { W = localStorage.getItem("cfmotoM_wh") || ""; } catch { /* fine */ }
   let B = null, dash = null, uploaded = null, at = 0, loading = null, bolOn = false;
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const n = X.nf, pl = X.pl, up = X.up, where = (x) => [x.city, x.state].filter(Boolean).join(", "), press = (on) => `aria-pressed="${!!on}"`, sum = X.sum;
@@ -67,7 +68,20 @@
       bol("status").then((r) => { if (S.token === token && bolOn !== !!r.on) { bolOn = !!r.on; keep(); } }).catch(() => {});
     })().finally(() => (loading = null)); return loading;
   }
-  function use(v) { dash = v.dash; B = X.build(v.raw, v.o, dash.item_master, C.typeNames, C.dealerCities); uploaded = B.uploaded; crunch(); clock(); }
+  function use(v) { dash = v.dash; src = v; B = build(); at1 = {}; uploaded = B.uploaded; whs = v.raw.whs || []; if (whs.length < 2 || !whs.some((w) => w.code === W)) W = ""; crunch(); clock(); picker(); }
+  /* ---------- warehouses ----------
+     Every unit, saved in / out event and dock booking knows its building. Open orders don't: an order can ship from either, so orders always count both. */
+  const MAIN = "WHSE30", evWh = (id) => (src.raw.ev_wh || {})[id] || MAIN, wName = (c) => (whs.find((w) => w.code === c) || {}).short || c, multi = () => whs.length > 1, inW = (x) => !W || x.wh === W;
+  function build(w) {
+    const r = src.raw, b = X.build(w ? { ...r, inv: r.inv.filter((x) => x[11] === w), tx: r.tx.filter((x) => evWh(x[2]) === w), bookings: (r.bookings || []).filter((x) => (x.wh || MAIN) === w) } : r, src.o, dash.item_master, C.typeNames, C.dealerCities);
+    b.outs.forEach((x) => (x.wh = evWh(x.id))); b.ins.forEach((x) => (x.wh = evWh(x.id))); b.books.forEach((x) => (x.wh = x.wh || MAIN)); return b;
+  }
+  const only = (w) => at1[w] || (at1[w] = build(w));
+  function picker() { const on = multi() && ["units", "loads"].includes(tab); $("whs").hidden = !on; if (on) $("whs").innerHTML = [{ code: "", short: "Both" }, ...whs].map((w) => `<button type="button" data-wh="${esc(w.code)}" ${press(w.code === W)}>${esc(whs.length > 2 && !w.code ? "All" : w.short)}</button>`).join(""); }
+  function setW(w) { W = w; try { localStorage.setItem("cfmotoM_wh", w); } catch { /* fine */ } crunch(); picker(); draw_(); }
+  /* "how many U10 at Zero Street": answers from that building alone */
+  const PLACE = { WHSE30: "(?:8501(?:\\s+(?:state\\s+)?(?:hwy|highway)\\s*45)?|(?:state\\s+)?(?:hwy|highway)\\.?\\s*(?:45|forty[- ]five))", LWHZE: "(?:4811(?:\\s*(?:s\\.?|south))?(?:\\s*zero)?(?:\\s*st(?:reet)?\\b\\.?)?|zero\\s+st(?:reet)?\\b\\.?|(?<=\\b(?:at|in|from|to)\\s)(?:the\\s+)?zero\\b(?!\\s*(?:inv|unit|stock|on)))" };
+  function place(q) { if (multi()) for (const w of whs) { const re = PLACE[w.code] && new RegExp(`\\s*(?:\\b(?:at|in|from|to|on)\\s+(?:the\\s+)?)?${PLACE[w.code]}(?:\\s+(?:building|warehouse|location))?`, "i"); if (re && re.test(q)) return { w: w.code, q: q.replace(re, " ").replace(/\s+/g, " ").replace(/\s+([?.!,])/g, "$1").trim() }; } return null; }
   function net(k) {
     $("net").hidden = !k; $("netB").hidden = k === "try"; if (!k) return; const t = new Date(dash && dash.as_of); let w = "";
     if (!isNaN(t)) w = `${X.iso(t) === X.iso(new Date()) ? "" : X.fds(X.iso(t)) + ", "}${t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
@@ -83,15 +97,15 @@
 
   /* ---------- counts ----------
      items: one entry per item number, because California units and 49-state units can't cover each other's orders (Ask counts them the same way) */
-  let models = [], items = [], deals = [], mk = null; const col = {};
+  let models = [], items = [], deals = [], mk = null, here = []; const col = {};
   function crunch() {
-    const ih = X.group(B.inv, (x) => up(x.item)), io = X.group(B.open, (l) => up(l.item_number)), ids = new Set([...B.master.keys(), ...ih.keys(), ...io.keys()]);
+    here = B.inv.filter(inW); const outW = B.outs.filter(inW), ih = X.group(B.inv, (x) => up(x.item)), io = X.group(B.open, (l) => up(l.item_number)), ids = new Set([...B.master.keys(), ...ih.keys(), ...io.keys()]);
     items = [...ids].map((i) => { const k = B.item(i), h = ih.get(i) || [], o = io.get(i) || []; return { i, g: k.g, ca: k.ca, c: k.c || (h[0] || o[0] || {}).color || "", onHand: h.length, onOrder: sum(o, (l) => l.n) }; });
-    const seen = [...B.inv, ...B.outs, ...items.map((x) => ({ g: x.g, color: x.c }))], colors = X.group(seen, (x) => x.g), hand = X.group(B.inv, (x) => x.g + "|" + x.color), gone = X.group(B.outs, (x) => x.g + "|" + x.color);
+    const seen = [...B.inv, ...B.outs, ...items.map((x) => ({ g: x.g, color: x.c }))], colors = X.group(seen, (x) => x.g), hand = X.group(here, (x) => x.g + "|" + x.color), every = X.group(B.inv, (x) => x.g + "|" + x.color), gone = X.group(outW, (x) => x.g + "|" + x.color);
     models = [...B.types.values()].filter((t) => colors.has(t.group)).map((t) => {
       const cs = [...new Set(colors.get(t.group).map((x) => x.color))].filter(Boolean).map((c) => { const its = items.filter((x) => x.g === t.group && x.c === c), k = t.group + "|" + c;
-        return { c, onHand: (hand.get(k) || []).length, shipped: (gone.get(k) || []).length, onOrder: sum(its, (x) => x.onOrder), free: sum(its, (x) => Math.max(0, x.onHand - x.onOrder)), lack: sum(its, (x) => Math.max(0, x.onOrder - x.onHand)) }; }).sort((a, b) => b.onHand - a.onHand || b.onOrder - a.onOrder);
-      return { ...t, colors: cs, onHand: B.inv.filter((x) => x.g === t.group).length, spec: [...B.master.values()].find((m) => m.model_group === t.group) }; }).filter((m) => m.colors.length);
+        return { c, onHand: (hand.get(k) || []).length, all: (every.get(k) || []).length, shipped: (gone.get(k) || []).length, onOrder: sum(its, (x) => x.onOrder), free: sum(its, (x) => Math.max(0, x.onHand - x.onOrder)), lack: sum(its, (x) => Math.max(0, x.onOrder - x.onHand)) }; }).sort((a, b) => b.onHand - a.onHand || b.onOrder - a.onOrder);
+      return { ...t, colors: cs, onHand: here.filter((x) => x.g === t.group).length, spec: [...B.master.values()].find((m) => m.model_group === t.group) }; }).filter((m) => m.colors.length);
     if (!models.some((m) => m.key === mk)) mk = (models.slice().sort((a, b) => b.onHand - a.onHand)[0] || {}).key; models.forEach((m) => { if (!m.colors.some((c) => c.c === col[m.key])) col[m.key] = m.colors[0].c; });
     const D = new Map(), put = (x, k) => { const key = X.plainName(x.dealer) + "|" + up(x.city); let d = D.get(key); if (!d) D.set(key, (d = { key, name: x.dealer || "Dealer not recorded", city: x.city, state: up(x.state), outs: [], open: [] })); d[k].push(x); };
     B.outs.forEach((o) => put(o, "outs")); B.open.forEach((o) => put(o, "open"));
@@ -116,12 +130,13 @@
     const marks = (a.marks || []).slice(0, 8), top = Math.max(1, ...marks.map((k) => k.n)), g = a.go || {}, to = TO[g.tab], acts = [
       a.photos && S.features.dock_photos ? `<button type="button" class="go ln" data-photos="${esc(a.photos)}">Dock photos</button>` : "", a.bol && bolOn ? `<button type="button" class="go ln" data-bol="${esc(a.bol)}">Signed BOL</button>` : "",
       g.find ? `<button type="button" class="go ln" data-find="${esc(g.find)}">See these units</button>` : "", to ? `<button type="button" class="go ln" data-go="${to[1]}">${to[0]}</button>` : "", shareB(() => shareAnswer(a, q), "Share")].join("");
-    return `<article class="ans">${q ? `<p class="q">${esc(q)}</p>` : ""}${a.art ? `<div class="art">${U.svg(a.art.art, a.art.c, {})}</div>` : ""}<b class="big${String(a.big).length > 5 ? " w" : ""}">${esc(a.big)}</b><p class="say">${esc(a.say)}</p>${a.more ? `<p>${esc(a.more)}</p>` : ""}
+    return `<article class="ans">${q ? `<p class="q">${esc(q)}</p>` : ""}${a.art ? `<div class="art">${U.svg(a.art.art, a.art.c, {})}</div>` : ""}<b class="big${String(a.big).length > 5 ? " w" : ""}">${esc(a.big)}</b><p class="say">${esc(a.say)}</p>${a.more ? `<p>${esc(a.more)}</p>` : ""}${a.sn && multi() ? homeOf(a.sn) : ""}
       ${marks.length > 1 ? `<div class="mk">${marks.map((k) => `<div style="--w:${Math.max(4, k.n / top * 100).toFixed(0)}%"><span>${esc(k.name)}, ${esc(X.nice(k.c))}</span><b>${n(k.n)}</b><div class="bar"><i style="--p:${U.swatch(k.c)};--n:1"></i></div></div>`).join("")}</div>` : ""}
       ${a.story ? `<ol class="story">${a.story.map((s) => `<li><h3>${esc(s.h)}</h3>${s.facts.filter((f) => txt(f[1])).map(([k, v]) => `<p><span>${esc(k)}</span>${link(v) ? `<button type="button" class="lk" ${link(v)}>${esc(txt(v))}</button>` : `<b>${esc(k === "Control #" ? v : txt(v))}</b>`}</p>`).join("")}</li>`).join("")}</ol>` : ""}
       ${acts ? `<div class="acts">${acts}</div>` : ""}<div>${lines(a.table)}</div>${a.read && q ? `<p class="fine">I read that as: ${a.read.map(esc).join(", ")}${a.stamp && uploaded ? `. Orders uploaded ${esc(stamp(uploaded))}` : ""}</p>` : ""}
       ${q && a.next && a.next.length ? `<div class="chips">${a.next.map((x) => `<button type="button" data-ask="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}</article>`;
   }
+  const homeOf = (s) => { const u = B.inv.find((x) => x.sn === s); return u ? `<p><strong>At ${esc((whs.find((w) => w.code === u.wh) || {}).name || u.wh)}</strong></p>` : ""; };
   const stamp = (v) => new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const lookup = (q) => sheet(q.replace(/^(801|CFM)/, "Load $1"), answer(X.ask(q, B, null, false), ""));
 
@@ -169,8 +184,8 @@
     if ($("car").children.length !== models.length) $("car").innerHTML = models.map(() => "<div></div>").join(""); models.forEach((x, k) => { const want = `${x.key}|${col[x.key]}`, el = $("car").children[k]; if (el.dataset.k !== want) { el.dataset.k = want; el.innerHTML = art(x.group, col[x.key]); } });
     $("uName").textContent = `${m.short} in ${X.nice(c.c)}`;
     $("cols").innerHTML = m.colors.map((x) => `<button type="button" data-c="${esc(x.c)}" ${press(x === c)} aria-label="${esc(X.nice(x.c))}, ${n(x.onHand)} on hand"><i style="--p:${U.swatch(x.c)}"></i></button>`).join("");
-    $("nums").innerHTML = `<div><div class="big">${n(c.onHand)}</div><p>on hand</p></div><dl><div><dt>On open orders</dt><dd>${n(c.onOrder)}</dd></div><div><dt>Free to sell</dt><dd>${n(c.free)}</dd></div>${c.lack ? `<div><dt>Still needed</dt><dd><span class="tag">${n(c.lack)}</span></dd></div>` : `<div><dt>Shipped</dt><dd>${n(c.shipped)}</dd></div>`}</dl><button type="button" class="go" data-list ${c.onHand ? "" : "disabled"}>${c.onHand ? `See ${c.onHand === 1 ? "this unit" : `these ${n(c.onHand)} units`}` : "None on hand"}</button>`;
-    const odd = B.inv.filter((x) => !T(x.g)).length; $("floorH").textContent = `${pl(B.inv.length, "unit")} on the floor`;
+    $("nums").innerHTML = `<div><div class="big">${n(c.onHand)}</div><p>on hand</p></div><dl><div><dt>On open orders</dt><dd>${n(c.onOrder)}</dd></div><div><dt>Free to sell${W ? ", both" : ""}</dt><dd>${n(c.free)}</dd></div>${c.lack ? `<div><dt>Still needed</dt><dd><span class="tag">${n(c.lack)}</span></dd></div>` : `<div><dt>Shipped</dt><dd>${n(c.shipped)}</dd></div>`}</dl>${W && c.all > c.onHand ? `<p class="else">${n(c.all - c.onHand)} more at ${esc(whs.filter((w) => w.code !== W).map((w) => w.short).join(" and "))}</p>` : ""}<button type="button" class="go" data-list ${c.onHand ? "" : "disabled"}>${c.onHand ? `See ${c.onHand === 1 ? "this unit" : `these ${n(c.onHand)} units`}` : "None on hand"}</button>`;
+    const odd = here.filter((x) => !T(x.g)).length; $("floorH").textContent = `${pl(here.length, "unit")} ${W ? "at " + wName(W) : "on the floor"}`;
     $("floor").innerHTML = models.map((x) => `<button type="button" class="floor" data-m="${esc(x.key)}"><span>${esc(x.name)}<b>${n(x.onHand)}</b></span><div class="bar">${x.colors.filter((y) => y.onHand).map((y) => `<i style="--p:${U.swatch(y.c)};--n:${y.onHand}"></i>`).join("")}</div></button>`).join("") + (odd ? `<button type="button" class="floor" data-odd><span>Not on CFMOTO's item list<b>${n(odd)}</b></span></button>` : "") + '<p class="fine">Drawings are illustrations, not CFMOTO photos.</p>';
   }
   const slide = (smooth) => $("car").scrollTo({ left: mi() * $("car").clientWidth, behavior: smooth && !matchMedia("(prefers-reduced-motion:reduce)").matches ? "smooth" : "instant" }); let hold = 0;
@@ -181,19 +196,20 @@
   /* a list of units with a filter box; used for a color, a bay, or an answer */
   function unitSheet(title, all, mixed) {
     all = all.slice().sort((a, b) => (a.rec < b.rec ? -1 : 1)); const ca = all.filter((x) => x.ca).length;
-    const one = (x) => row(x.sn || "No serial", `${mixed ? `${sh(x.g)}, ${X.nice(x.color)}. ` : ""}Bay ${x.bay}, arrived ${X.fds(x.rec)}${x.ca ? ", California only" : ""}`, "", dq(x.sn || String(x.id)), mixed ? sw(x.color) : "");
+    const one = (x) => row(x.sn || "No serial", `${mixed ? `${sh(x.g)}, ${X.nice(x.color)}. ` : ""}${multi() ? wName(x.wh) + ", bay" : "Bay"} ${x.bay}, arrived ${X.fds(x.rec)}${x.ca ? ", California only" : ""}`, "", dq(x.sn || String(x.id)), mixed ? sw(x.color) : "");
     const list = () => ({ t: "CFMOTO units", x: para(`CFMOTO inventory: ${pl(all.length, "unit")} on hand`, mixT(all), snT(all), `As of ${stamp(dash.as_of)}.`) });
     sheet(title, `<p style="padding:12px 0 8px">${pl(all.length, "unit")}, oldest first.${ca && ca < all.length ? ` ${n(ca)} can ship to California only.` : ""}</p>${all.length > 8 ? '<input type="search" class="flt" autocomplete="off" placeholder="Part of a serial or a bay" aria-label="Filter these units">' : ""}<div class="fl"></div>${all.length ? `<div class="acts">${shareB(list, "Share this list")}</div>` : ""}`, (el) => {
-      const f = el.querySelector(".flt"), go = () => { const v = f ? up(f.value) : ""; el.querySelector(".fl").innerHTML = long(all.filter((x) => !v || up(x.sn).includes(v) || up(x.bay).includes(v)), one) || '<p class="none">Nothing matches.</p>'; }; if (f) f.oninput = go; go(); });
+      const f = el.querySelector(".flt"), go = () => { const v = f ? up(f.value) : ""; el.querySelector(".fl").innerHTML = long(all.filter((x) => !v || up(x.sn).includes(v) || up(x.bay).includes(v) || (multi() && up(wName(x.wh)).includes(v))), one) || '<p class="none">Nothing matches.</p>'; }; if (f) f.oninput = go; go(); });
   }
 
   /* ---------- ask ---------- */
-  let prev = null, said = "";
+  let prev = null, prevW = "", said = "";
   const EX = ["How many Z10-4 are on hand?", "What are we short?", "How many shipped last week?", "What is arriving next week?", "Who got the most units?", "What is the oldest unit here?", "How many U10 XL fit on a truck?"];
   $("askEx").innerHTML = "<h2>Try one of these</h2>" + EX.map((q) => `<button type="button" class="ex" data-ask="${esc(q)}" data-new>${esc(q)}</button>`).join("");
   function ask(q, follow) {
     q = String(q || "").trim(); if (!q || !B) return null; const c = window.Voice && window.Voice.chat(q); if (window.Voice) q = window.Voice.strip(q) || q;
-    const a = c ? { chat: true, big: "", say: c.say } : X.ask(q, B, prev, !!follow); if (a.f) prev = a; if (stack.length) shut(); show("ask"); $("askQ").value = ""; $("askQ").blur();
+    const p = !c && place(q), w = p ? p.w : follow && prevW ? prevW : ""; let a = c ? { chat: true, big: "", say: c.say } : X.ask(p ? p.q || "how many units on hand" : q, w ? only(w) : B, prev, !!follow);
+    if (w && !a.none) { if (/^(orders|short|available)$/.test(a.intent)) { a = X.ask(p ? p.q : q, B, prev, !!follow); a.more = ["Orders can ship from either building, so this counts both.", a.more].filter(Boolean).join(" "); } else a.more = [`${wName(w)} only.`, a.more].filter(Boolean).join(" "); } if (a.f) { prev = a; prevW = w; } if (stack.length) shut(); show("ask"); $("askQ").value = ""; $("askQ").blur();
     $("askOut").insertAdjacentHTML("afterbegin", answer(a, q)); while ($("askOut").children.length > 8) $("askOut").lastElementChild.remove(); $("scr").scrollTop = 0;
     if (!c && said !== q) { said = q; hub("note", { kind: a.none ? "miss" : "ask", what: q }).catch(() => {}); } return a;
   }
@@ -215,13 +231,13 @@
   const sun = (d) => X.add(d, -X.D(d).getDay()), L = { v: "out", wk: {}, d: null }, chev = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   function loads() {
     seg("lSeg", [["out", "Shipped"], ["in", "Received"], ["up", "Coming up"]], L.v);
-    const src = L.v === "out" ? B.outs : L.v === "in" ? B.ins : B.books, k = L.v === "up" ? "day" : "d", by = X.group(src, (x) => x[k]), all = [...by.keys()].sort(); if (!L.wk[L.v]) L.wk[L.v] = sun((L.v === "up" ? all[0] : all[all.length - 1]) || B.today);
+    const list = (L.v === "out" ? B.outs : L.v === "in" ? B.ins : B.books).filter(inW), at_ = (x) => (multi() && !W ? `, ${wName(x.wh)}` : ""), k = L.v === "up" ? "day" : "d", by = X.group(list, (x) => x[k]), all = [...by.keys()].sort(); if (!L.wk[L.v]) L.wk[L.v] = sun((L.v === "up" ? all[0] : all[all.length - 1]) || B.today);
     const w = L.wk[L.v], ds = Array.from({ length: 7 }, (_, i) => X.add(w, i)), ct = ds.map((d) => (by.get(d) || []).length), max = Math.max(1, ...ct);
     $("wk").innerHTML = `<button type="button" data-w="-7" aria-label="Earlier week" ${!all.length || w <= all[0] ? "disabled" : ""}>${chev("M15 5l-7 7 7 7")}</button><span>${X.fds(w)} to ${X.fds(ds[6])}</span><button type="button" data-w="7" aria-label="Later week" ${!all.length || ds[6] >= (L.v === "up" ? all[all.length - 1] : B.today) ? "disabled" : ""}>${chev("M9 5l7 7-7 7")}</button>`;
     $("days").innerHTML = ds.map((d, i) => `<button type="button" data-day="${d}" ${press(d === L.d)} aria-label="${X.fdw(d)}: ${ct[i]}"><span>${ct[i] || ""}<i style="--h:${ct[i] ? Math.max(4, ct[i] / max * 74) : 0}px"></i></span>${X.fd(d, { weekday: "short" })}<br>${+d.slice(8)}</button>`).join("");
     $("lList").innerHTML = ds.filter((d) => by.has(d) && (!L.d || L.d === d)).sort((a, b) => (L.v === "up" ? (a < b ? -1 : 1) : a < b ? 1 : -1)).map((d) => { const r = by.get(d);
-      return `<h3 class="dh">${X.fdw(d)}, ${pl(r.length, L.v === "up" ? "load" : "unit")}</h3>` + (L.v === "up" ? r.slice().sort((a, b) => (a.time < b.time ? -1 : 1)).map((b) => row(b.out ? b.dealer || "Pickup " + b.ref : "Inbound load " + b.ref, `${X.clock(b.time)}, ${b.out ? "pickup" + (b.where ? ", " + b.where : "") : "arriving"}`, b.n ? n(b.n) : "", dq(X.refBase(b.ref)))).join("")
-        : [...X.group(r, (x) => X.refBase(x.ref))].map(([ref, a]) => row(L.v === "out" ? a[0].dealer || "Dealer not recorded" : ref || "Load not recorded", L.v === "out" ? [where(a[0]), "load " + ref].filter(Boolean).join(", ") : [...X.group(a, (x) => x.g)].map(([g, z]) => `${n(z.length)} ${sh(g)}`).join(", "), n(a.length), ref ? dq(ref) : "")).join("")); }).join("") || '<p class="none">Nothing on these dates.</p>';
+      return `<h3 class="dh">${X.fdw(d)}, ${pl(r.length, L.v === "up" ? "load" : "unit")}</h3>` + (L.v === "up" ? r.slice().sort((a, b) => (a.time < b.time ? -1 : 1)).map((b) => row(b.out ? b.dealer || "Pickup " + b.ref : "Inbound load " + b.ref, `${X.clock(b.time)}, ${b.out ? "pickup" + (b.where ? ", " + b.where : "") : "arriving"}${at_(b)}`, b.n ? n(b.n) : "", dq(X.refBase(b.ref)))).join("")
+        : [...X.group(r, (x) => X.refBase(x.ref))].map(([ref, a]) => row(L.v === "out" ? a[0].dealer || "Dealer not recorded" : ref || "Load not recorded", L.v === "out" ? [where(a[0]), "load " + ref].filter(Boolean).join(", ") + at_(a[0]) : [...X.group(a, (x) => x.g)].map(([g, z]) => `${n(z.length)} ${sh(g)}`).join(", ") + at_(a[0]), n(a.length), ref ? dq(ref) : "")).join("")); }).join("") || '<p class="none">Nothing on these dates.</p>';
   }
 
   /* ---------- dealers ---------- */
@@ -241,11 +257,11 @@
   }
 
   /* ---------- bays ---------- */
-  const bay = (b) => unitSheet("Bay " + b, B.inv.filter((x) => up(x.bay) === up(b)), true);
+  const bay = (b) => { const [w, k] = b.includes("|") ? b.split("|") : ["", b]; unitSheet(`Bay ${k}${w && multi() ? ", " + wName(w) : ""}`, B.inv.filter((x) => up(x.bay) === up(k) && (!w || x.wh === w)), true); };   // both buildings can have an A01
   function bays() {
-    const list = [...X.group(B.inv, (x) => x.wh + "|" + x.bay)].map(([k, a]) => ({ wh: k.split("|")[0], b: a[0].bay, a })).sort((x, y) => x.wh.localeCompare(y.wh) || String(x.b).localeCompare(String(y.b), "en", { numeric: true })), many = new Set(list.map((x) => x.wh)).size > 1, name = (w) => ((dash.locations || []).find((l) => l.code === w) || {}).label || w;
+    const list = [...X.group(B.inv, (x) => x.wh + "|" + x.bay)].map(([k, a]) => ({ wh: k.split("|")[0], b: a[0].bay, a })).sort((x, y) => x.wh.localeCompare(y.wh) || String(x.b).localeCompare(String(y.b), "en", { numeric: true })), many = new Set(list.map((x) => x.wh)).size > 1, name = wName;
     sheet("Bays", `<p style="padding:12px 0 8px">${pl(B.inv.length, "unit")} in ${pl(list.length, "bay")}.</p><input type="search" autocomplete="off" placeholder="Bay, model or color" aria-label="Filter bays"><div class="fl"></div>`, (el) => {
-      const f = el.querySelector("input"), go = () => { const v = f.value.trim().toLowerCase(); el.querySelector(".fl").innerHTML = long(list.filter((x) => !v || `${x.b} ${x.a.map((u) => sh(u.g) + " " + u.color).join(" ")}`.toLowerCase().includes(v)), (x) => `<button type="button" class="row" data-bay="${esc(x.b)}"><span><strong>${esc(x.b || "No bay")}</strong><small>${esc([...X.group(x.a, (u) => sh(u.g) + " " + X.nice(u.color))].map(([k, z]) => `${n(z.length)} ${k}`).join(", "))}${many ? ". " + esc(name(x.wh)) : ""}</small><div class="bar" style="height:12px">${[...X.group(x.a, (u) => u.color)].map(([c, z]) => `<i style="--p:${U.swatch(c)};--n:${z.length}"></i>`).join("")}</div></span><b>${n(x.a.length)}</b></button>`) || '<p class="none">No bays match.</p>'; }; f.oninput = go; go(); });
+      const f = el.querySelector("input"), go = () => { const v = f.value.trim().toLowerCase(); el.querySelector(".fl").innerHTML = long(list.filter((x) => !v || `${x.b} ${many ? name(x.wh) : ""} ${x.a.map((u) => sh(u.g) + " " + u.color).join(" ")}`.toLowerCase().includes(v)), (x) => `<button type="button" class="row" data-bay="${esc(x.wh + "|" + x.b)}"><span><strong>${esc(x.b || "No bay")}</strong><small>${esc([...X.group(x.a, (u) => sh(u.g) + " " + X.nice(u.color))].map(([k, z]) => `${n(z.length)} ${k}`).join(", "))}${many ? ". " + esc(name(x.wh)) : ""}</small><div class="bar" style="height:12px">${[...X.group(x.a, (u) => u.color)].map(([c, z]) => `<i style="--p:${U.swatch(c)};--n:${z.length}"></i>`).join("")}</div></span><b>${n(x.a.length)}</b></button>`) || '<p class="none">No bays match.</p>'; }; f.oninput = go; go(); });
   }
 
   /* ---------- scan a tag ----------
@@ -329,13 +345,14 @@
   /* ---------- tabs and taps ---------- */
   const TABS = [["units", "Units", "M3 15V9l4-1 3-3h6l3 5 2 1v4M7 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9.500 15.500h5"], ["orders", "Orders", "M6 3h12v18H6zM9.500 8h5M9.500 12h5M9.500 16h3"], ["ask", "Ask", "M4 5h16v11h-8l-4 4v-4H4z"], ["loads", "Loads", "M2 6h12v10H2zM14 10h4l4 3v3h-8zM6 19.500a1.800 1.800 0 1 0 0-3.500 1.800 1.800 0 0 0 0 3.500zM18 19.500a1.800 1.800 0 1 0 0-3.500 1.800 1.800 0 0 0 0 3.500z"], ["dealers", "Dealers", "M12 21s7-6.500 7-12a7 7 0 1 0-14 0c0 5.500 7 12 7 12zM12 11.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"]];
   let tab = ""; const draw_ = () => ({ units, orders, loads, dealers }[tab] || (() => {}))();
-  function show(t) { if (t === tab) return void $("scr").scrollTo({ top: 0 }); tab = t; document.querySelectorAll("[data-s]").forEach((s) => (s.hidden = s.dataset.s !== t)); $("nav").innerHTML = TABS.map(([k, l, d]) => `<button type="button" data-t="${k}"${k === t ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${l}</button>`).join(""); $("scr").scrollTop = 0; draw_(); if (t === "units" && models.length) slide(); }
+  function show(t) { if (t === tab) return void $("scr").scrollTo({ top: 0 }); tab = t; document.querySelectorAll("[data-s]").forEach((s) => (s.hidden = s.dataset.s !== t)); $("nav").innerHTML = TABS.map(([k, l, d]) => `<button type="button" data-t="${k}"${k === t ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${l}</button>`).join(""); $("scr").scrollTop = 0; picker(); draw_(); if (t === "units" && models.length) slide(); }
   const GO = { scan, builder, training, bays, bols: bolSearch, out: () => $("logoutBtn").click(), retry: () => { shut(); open(); } };
   $("app").addEventListener("click", (e) => {
     const p = e.target.closest("path[data-st]"); if (p) { if (!deals.some((d) => d.state === p.dataset.st)) return; st = st === p.dataset.st ? null : p.dataset.st; $("dQ").value = ""; return dealers(); }
     const b = e.target.closest("button"), d = b && b.dataset; if (!b || !B && d.go !== "retry" && d.go !== "out") return;
     if (d.t) return show(d.t); if (d.m) return setM(d.m); if (d.c) { col[mk] = d.c; units(); const f = $("cols").querySelector("[aria-pressed=true]"); return f && f.focus({ preventScroll: true }); }
-    if ("list" in d) { const m = models[mi()], c = col[m.key]; return unitSheet(`${m.short} in ${X.nice(c)}`, B.inv.filter((x) => x.g === m.group && x.color === c)); } if ("odd" in d) return unitSheet("Not on the item list", B.inv.filter((x) => !T(x.g)), true);
+    if ("list" in d) { const m = models[mi()], c = col[m.key]; return unitSheet(`${m.short} in ${X.nice(c)}`, here.filter((x) => x.g === m.group && x.color === c)); } if ("odd" in d) return unitSheet("Not on the item list", here.filter((x) => !T(x.g)), true);
+    if ("wh" in d) return setW(d.wh);
     if (d.ask) return ask(d.ask, !("new" in d)); if (d.q) return lookup(d.q); if (d.bay) return bay(d.bay); if (d.d) return dealer(d.d);
     if (d.rest) { const k = kept[d.rest % 40]; if (k && k.k === +d.rest) b.outerHTML = long(k.rest, k.f); return; }
     if (d.o) { const c = items.find((x) => x.i === d.o); if (!c) return; return sheet(iName(c), `<div class="trio"><div><b>${n(c.onHand)}</b>on hand</div><div><b>${n(c.onOrder)}</b>ordered</div><div><b>${n(Math.abs(c.onHand - c.onOrder))}</b>${c.onHand < c.onOrder ? "short" : "free"}</div></div>` + long(B.open.filter((l) => up(l.item_number) === c.i).sort(soon), oRow)); }

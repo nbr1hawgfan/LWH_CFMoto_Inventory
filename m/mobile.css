@@ -159,3 +159,6 @@ a.row{text-decoration:none;color:inherit}
 #login .keep{display:flex;align-items:center;gap:12px;margin:0 0 12px;min-height:44px;font-weight:400}#keep{width:24px;height:24px;flex:none;accent-color:var(--teal)}
 .shr textarea{width:100%;height:min(34cqh,260px);border:2px solid #5C7A81;border-radius:8px;padding:12px;font:16px/1.4 "RH Text",Arial,sans-serif;color:var(--ink);resize:none;margin:6px 0 4px}.shr label{font-weight:700;display:block;padding-top:12px}
 .shr .ck{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0;border-bottom:1px solid var(--line)}.ck input{width:24px;height:24px;flex:none;accent-color:var(--teal)}.ck small{display:block;font-weight:400;font-size:14px;color:var(--ink2)}
+/* warehouse picker: only when there is more than one */
+.whs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--d3);padding:6px;gap:4px;border-bottom:1px solid var(--d1)}.whs button{min-height:44px;color:#fff;font-weight:700;font-size:15px;text-align:center;border-radius:6px;line-height:1.1}.whs [aria-pressed=true]{background:var(--mint);color:var(--d1)}
+.nums .else{grid-column:1/-1;font-size:15px;color:#DCEFF0}
