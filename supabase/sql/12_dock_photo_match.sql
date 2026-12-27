@@ -1,0 +1,7 @@
+-- Dock photo lookup, Dec 27 2026 (migration cust3_photos_match_full_ref). Applied to the database; this file records the matching rule.
+-- Before: only the part of the Bill-To Ref before the first dash was compared, so CFM-26CFTTN-644816-24 was looked up as "CFM" and never found.
+-- Now in cust3_photos():
+--   unit side     the whole Bill-To Ref, plus the part before the first dash when it is a load number by itself (801360256-1)
+--   booking side  the PO/BOL, each number in it (CFM-.../LD...), and any load number typed in Team notes
+-- So a load booked under another number (ARC120319AR) shows its photos once its CFM number is typed in that booking's Team notes.
+-- To see the function in full: select pg_get_functiondef('cust3_photos'::regproc);
