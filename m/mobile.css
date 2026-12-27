@@ -162,3 +162,4 @@ a.row{text-decoration:none;color:inherit}
 /* warehouse picker: only when there is more than one */
 .whs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--d3);padding:6px;gap:4px;border-bottom:1px solid var(--d1)}.whs button{min-height:44px;color:#fff;font-weight:700;font-size:15px;text-align:center;border-radius:6px;line-height:1.1}.whs [aria-pressed=true]{background:var(--mint);color:var(--d1)}
 .nums .else{grid-column:1/-1;font-size:15px;color:#DCEFF0}
+.clr{padding-top:12px;padding-bottom:0}

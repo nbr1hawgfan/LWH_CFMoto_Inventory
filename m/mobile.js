@@ -42,7 +42,7 @@
     put: (v) => copy.run("readwrite", (s) => s.put(v, "data")).catch(() => {}), clear: () => copy.run("readwrite", (s) => s.clear()).catch(() => {}) };
   function signOut(expired) {
     if (S.token && !expired) api("logout").catch(() => {});
-    S.token = null; S.keep = false; S.kept = 0; store.clear(); copy.clear(); net(""); bolOn = false; B = null; at = 0; prev = null; $("askOut").innerHTML = ""; st = null; tab = ""; if (stack.length) shut(); if (window.Voice) window.Voice.off();
+    S.token = null; S.keep = false; S.kept = 0; store.clear(); copy.clear(); net(""); bolOn = false; B = null; at = 0; clearAsk(); st = null; tab = ""; if (stack.length) shut(); if (window.Voice) window.Voice.off();
     $("app").hidden = true; $("login").hidden = false; $("loginM").textContent = expired ? "Your session ended. Sign in again to continue." : "";
   }
   $("logoutBtn").onclick = () => signOut(false);
@@ -210,9 +210,12 @@
     q = String(q || "").trim(); if (!q || !B) return null; const c = window.Voice && window.Voice.chat(q); if (window.Voice) q = window.Voice.strip(q) || q;
     const p = !c && place(q), w = p ? p.w : follow && prevW ? prevW : ""; let a = c ? { chat: true, big: "", say: c.say } : X.ask(p ? p.q || "how many units on hand" : q, w ? only(w) : B, prev, !!follow);
     if (w && !a.none) { if (/^(orders|short|available)$/.test(a.intent)) { a = X.ask(p ? p.q : q, B, prev, !!follow); a.more = ["Orders can ship from either building, so this counts both.", a.more].filter(Boolean).join(" "); } else a.more = [`${wName(w)} only.`, a.more].filter(Boolean).join(" "); } if (a.f) { prev = a; prevW = w; } if (stack.length) shut(); show("ask"); $("askQ").value = ""; $("askQ").blur();
-    $("askOut").insertAdjacentHTML("afterbegin", answer(a, q)); while ($("askOut").children.length > 8) $("askOut").lastElementChild.remove(); $("scr").scrollTop = 0;
+    $("askOut").insertAdjacentHTML("afterbegin", answer(a, q)); $("askClr").hidden = false; while ($("askOut").children.length > 8) $("askOut").lastElementChild.remove(); $("scr").scrollTop = 0;
     if (!c && said !== q) { said = q; hub("note", { kind: a.none ? "miss" : "ask", what: q }).catch(() => {}); } return a;
   }
+  /* a clean start: answers, follow-up memory and the microphone */
+  const clearAsk = () => { $("askOut").innerHTML = ""; $("askClr").hidden = true; $("askQ").value = ""; prev = null; prevW = ""; said = ""; if (window.Voice) window.Voice.off(); };
+  $("askClr").onclick = (e) => { if (e.target.closest("button")) clearAsk(); };
   $("askF").onsubmit = (e) => { e.preventDefault(); ask($("askQ").value); };
 
   /* ---------- orders ---------- */

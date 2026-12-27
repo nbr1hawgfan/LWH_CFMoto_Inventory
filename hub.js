@@ -58,7 +58,7 @@
   const top = (a) => `<div class="ask-top"><button type="button" class="asked" data-fold aria-expanded="true"><span>${esc(a.q)}</span><em>${a.none ? "Not understood" : esc(`${a.big} ${a.say}`)}</em></button><button type="button" class="btn link ask-x" data-x aria-label="Remove this answer">Remove</button></div>`;
   const fold = (el, on) => { el.classList.toggle("folded", on); el.querySelector("[data-fold]").setAttribute("aria-expanded", String(!on)); };
   function tidy() { const n = $("askOut").children.length; $("askTools").hidden = !n; $("askCount").textContent = n > 1 ? `Newest answer first. ${plural(n - 1, "earlier question")} below.` : ""; }
-  function clearAsk() { $("askOut").innerHTML = ""; log.clear(); H.prev = null; H.noted = ""; tidy(); $("askQ").value = ""; $("askQ").focus({ preventScroll: true }); window.scrollTo(0, 0); }
+  function clearAsk() { if (window.Voice) window.Voice.off(); $("askOut").innerHTML = ""; log.clear(); H.prev = null; H.noted = ""; tidy(); $("askQ").value = ""; $("askQ").focus({ preventScroll: true }); window.scrollTo(0, 0); }
   function card(a, id) {
     if (a.chat) return `<article class="ans" data-id="${id}">${top(a)}<div class="say"><b class="big sm">${esc(a.say)}</b></div></article>`;
     if (a.none) return `<article class="ans" data-id="${id}">${top(a)}<div class="say"><b class="big sm">I didn't catch that one.</b><p>Try naming a model, color, dealer, state, date, serial number or load number. You can also search the inventory list for it.</p></div>

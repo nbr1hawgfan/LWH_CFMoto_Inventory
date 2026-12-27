@@ -10,7 +10,7 @@
 <base href="../">
 <link rel="manifest" href="m/manifest.json">
 <link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="m/mobile.css?v=1.2.1">
+<link rel="stylesheet" href="m/mobile.css?v=1.2.2">
 </head>
 <body>
 <main id="login" hidden>
@@ -36,7 +36,7 @@
     <section data-s="ask" hidden>
       <form class="askf" id="askF"><label for="askQ">Ask about anything here</label><input id="askQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Model, dealer, date"><button class="go">Ask</button>
         <button type="button" class="go mic" data-mic hidden>Speak a question</button></form>
-      <div id="askOut"></div><div class="pad" id="askEx"></div>
+      <div class="pad clr" id="askClr" hidden><button type="button" class="go ln">Clear answers</button></div><div id="askOut"></div><div class="pad" id="askEx"></div>
       <div class="pad vo" id="voiceOpts" hidden><button type="button" id="vTalk"></button><button type="button" id="vHands"></button></div>
     </section>
     <section data-s="loads" hidden><div class="pad"><div class="seg" id="lSeg"></div><div class="wk" id="wk"></div><div class="days" id="days"></div><div id="lList"></div></div></section>
@@ -59,7 +59,7 @@
 <script src="training-core.js"></script>
 <script src="assets/js/zxing/zxing-reader.js" defer></script>
 <script src="assets/js/scanner.js" defer></script>
-<script src="m/mobile.js?v=1.2.1"></script>
+<script src="m/mobile.js?v=1.2.2"></script>
 <script src="voice.js"></script>
 <!-- LWH-USAGE-START: anonymous app-usage ping (see hub.logisticswarehouse.net/usage/) -->
 <script>
