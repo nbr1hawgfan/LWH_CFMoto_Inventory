@@ -121,6 +121,7 @@ the tag scanner, load builder, load securement training, bays and signed BOLs. N
 - Cycle counts, 4x6 tags, uploads, exports and users stay in the full version.
 
 ## Version
+Phone version 1.1.1 (2026-12-27): names for the new dock photo types.
 Phone version 1.1.0 (2026-12-27): stay signed in, share, and open with no signal. Loads opens on the latest week with activity.
 Phone version 1.0.1 (2026-12-27): installs as its own app, separate from the full version. Anyone who installed 1.0.0 needs to remove it and install again.
 Phone version 1.0.0 (2026-12-26): first release of `m/`.

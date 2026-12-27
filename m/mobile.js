@@ -295,7 +295,7 @@
   }
 
   /* ---------- dock photos and signed BOLs ---------- */
-  const KIND = { seal: "Seal", open: "Trailer open", load: "Product or load", paperwork: "Paperwork", full: "Full trailer", unit: "Unit", damage: "Damage" };
+  const KIND = { seal: "Seal", truck: "Truck name", trailer: "Trailer number", open: "Trailer open", load: "Product or load", full: "Trailer loaded", doors: "Doors and plate", paperwork: "Paperwork", unit: "Unit", damage: "Damage", other: "Other" };
   async function photos(q) {
     $("busy").hidden = false;
     try { const r = await api("photos", { query: q, log: true }), ls = (r.loads || []).map((l) => ({ ...l, p: (l.photos || []).filter((p) => p.url) })).filter((l) => l.p.length);
