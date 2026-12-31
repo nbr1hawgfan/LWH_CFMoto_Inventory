@@ -23,6 +23,7 @@
   const units = () => (S.config && S.config.terms && S.config.terms.units) || "pallets";
   const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
   const isLwh = () => S.role === "lwh" || S.role === "admin";
+  const seesLocations = () => isLwh() && ((window.APP_CONFIG || {}).locationsFor || []).some((n) => n.toLowerCase() === String(S.name || "").trim().toLowerCase());
   function applyLabels() {
     if (!S.dash) return;
     document.querySelectorAll("[data-label]").forEach((el) => { el.textContent = labelOf(el.dataset.label, el.textContent) + "s"; });
@@ -137,6 +138,7 @@
     if (S.features.open_orders) $("txQ").placeholder = "Find a customer order # (400...), bill-to ref, serial, item # or dealer";
     $("usersTab").hidden = S.role !== "admin";
     $("carriersTab").hidden = !isLwh();
+    $("locationsTab").hidden = !seesLocations();
     $("bolsTab").hidden = true;                       // shown once the server says this sign-in may see signed BOLs
     applyTerms();
     busy(true, "Loading inventory");
@@ -146,7 +148,7 @@
       if (S.features.cycle_counts && window.Counts) window.Counts.summary();
       if (window.Bols) await window.Bols.init();
       const hashTab = (location.hash || "").replace("#", "");
-      showTab(["inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "dealers", "carriers", "tools", "training"].includes(hashTab) ? hashTab : "dashboard");
+      showTab(["inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "dealers", "carriers", "locations", "tools", "training"].includes(hashTab) ? hashTab : "dashboard");
     } catch (e) { fail(e); }
     finally { busy(false); }
   }
@@ -777,12 +779,13 @@
     if (name === "orders" && !S.features.open_orders) name = "dashboard";
     if (name === "users" && S.role !== "admin") name = "dashboard";
     if (name === "carriers" && !isLwh()) name = "dashboard";      // ArcBest's carriers: ArcBest and LWH sign-ins only
+    if (name === "locations" && !seesLocations()) name = "dashboard";
     if (S.tab === "carriers" && name !== "carriers" && window.CarrierMap) window.CarrierMap.stop();
     if (name === "bols" && !bolOn()) name = "dashboard";
     if (S.tab === "training" && name !== "training" && window.Training) window.Training.leave();   // stops the video
     S.tab = name;
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-    ["dashboard", "inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "dealers", "carriers", "tools", "training"].forEach((t) => ($("tab-" + t).hidden = t !== name));
+    ["dashboard", "inventory", "items", "transactions", "orders", "bols", "counts", "history", "tags", "users", "ask", "calendar", "baymap", "dealers", "carriers", "locations", "tools", "training"].forEach((t) => ($("tab-" + t).hidden = t !== name));
     try { history.replaceState(null, "", name === "dashboard" ? location.pathname : "#" + name); } catch { /* ignore */ }
     if (name === "inventory" && !S.lastSearch) search(1);
     if (name === "transactions" && !S.tx) loadTx(false);

@@ -111,6 +111,11 @@ Backend: edge function `cfmoto-hub` (`verify_jwt` off) + `supabase/sql/10_hub.sq
 - Lanes counts loads per state and the loads on open orders still to go there. A load with stops in two states counts in both.
 - Not recorded anywhere yet: where a carrier is based, or its MC / DOT number.
 
+## Locations (5.4)
+`locations.js`, under More. Shows only for the sign-ins named in `config.js` > `locationsFor`.
+- The line is straight-line miles; road miles are estimated at 20% longer (`ROAD`).
+- A load counts as inside only when every stop is inside.
+
 ## Phone version (`m/`)
 `https://cfmoto.logisticswarehouse.net/m/` is the same app laid out for phones: Units (model and color picker), Orders, Ask, Loads, Dealers, and under More
 the tag scanner, load builder, load securement training, bays and signed BOLs. Nothing in the full version links to it yet; share the address to use it.
@@ -128,6 +133,7 @@ the tag scanner, load builder, load securement training, bays and signed BOLs. N
 - Cycle counts, 4x6 tags, uploads, exports and users stay in the full version.
 
 ## Version
+5.4.0 (2026-12-30): Locations page: deliveries by distance from Fort Smith.
 (2026-12-27, database only): Dock photos now match on the whole Bill-To Ref, and on load numbers typed in a booking's Team notes. SQL `12_dock_photo_match.sql`.
 5.3.2 / Phone version 1.2.2 (2026-12-27): Speak works again after the first question: the app waits for the microphone to close before talking or listening again, retries once if it does not start, and ends a question after 2 seconds of quiet. Phone version has Clear answers, which also resets the microphone.
 5.3.1 (2026-12-27): Small unit drawings by model and color on Home, Orders, Ask, Calendar, Bay map, unit details and Carriers (`units.js` > `mini`, `forItem`, `mix`). Long lists, printouts and Excel files stay plain.

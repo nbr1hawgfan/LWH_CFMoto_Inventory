@@ -60,6 +60,7 @@
         <div class="more">
           <button class="more-btn more-d" type="button" aria-expanded="false">More</button>
           <div class="nav-more">
+            <button class="tab" data-tab="locations" role="tab" id="locationsTab" hidden><span>Locations</span></button>
             <button class="tab" data-tab="training" role="tab"><span>Training</span></button>
             <button class="tab" data-tab="tools" role="tab"><span>Tools</span></button>
             <button class="tab" data-tab="bols" role="tab" id="bolsTab" hidden><span>Signed BOLs</span></button>
@@ -465,6 +466,17 @@
         <div class="dm-side" id="cmSide" aria-live="polite"></div>
       </div>
       <p class="fine" id="cmFine"></p>
+    </section>
+    <section class="panel dm" id="tab-locations" hidden>
+      <div class="dm-bar"><label class="lc-r" for="lcR"><span>Distance from Fort Smith</span><b id="lcN">150 miles</b></label><input id="lcR" type="range" min="25" max="500" step="25" value="150">
+        <div class="seg" id="lcDays"><button type="button" class="seg-btn" data-d="30">Last 30 days</button><button type="button" class="seg-btn" data-d="90">Last 90 days</button><button type="button" class="seg-btn active" data-d="0">All dates</button></div></div>
+      <div class="dm-wrap">
+        <div class="dm-map" id="lcMap"><svg id="lcSvg" viewBox="0 0 975 610" role="group" aria-label="Map of deliveries near Fort Smith"><g id="lcG"><g id="lcStates" class="us-st"></g><path id="lcRing"></path><g id="lcPins"></g></g></svg>
+          <div class="dm-tip" id="lcTip" hidden></div>
+          <div class="dm-key"><span><i class="got"></i>Shipped to</span><span><i class="both"></i>Shipped to, more to come</span><span><i class="wait"></i>First load to come</span></div></div>
+        <div class="dm-side" id="lcSide" aria-live="polite"></div>
+      </div>
+      <p class="fine" id="lcFine"></p>
     </section>
 
     <!-- ============ Training ============ -->
@@ -1077,6 +1089,7 @@
 <script src="voice.js"></script>
 <script src="dealers.js"></script>
 <script src="carriers.js"></script>
+<script src="locations.js"></script>
 <script src="training.js"></script>
 <script src="tools/distance.js"></script>
 <script src="tools/tools.js"></script>

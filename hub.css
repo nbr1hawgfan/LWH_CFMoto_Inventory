@@ -142,6 +142,11 @@ button.cc2{cursor:pointer}button.cc2:hover{border-color:var(--blue)}.cc2.off{bac
 @media screen and (max-width:760px){#pickups .pk{grid-template-columns:100px minmax(0,1fr) auto}#pickups .pk .ucs{grid-column:2/-1;grid-row:2;justify-content:flex-start;max-width:none}.ucs{max-width:130px}}
 @media print{.ua,.ua-big{display:none!important}}
 
+/* locations: how far out, and what stays inside */
+.lc-r{display:flex;align-items:baseline;gap:12px;font-size:16px;margin:0}.lc-r b{font-family:var(--cond);font-weight:900;font-style:italic;font-size:26px;min-width:112px}#lcR{flex:1 1 220px;max-width:380px;min-width:180px;height:32px;padding:0;border:0;background:none;accent-color:var(--red)}
+#lcRing{fill:#00EFD1;fill-opacity:.12;stroke:#00EFD1;stroke-linejoin:round;pointer-events:none}#lcPins .pin.far{opacity:.45;pointer-events:none}#lcPins .pin text{fill:#fff;font:700 14px var(--cond),Arial;paint-order:stroke;stroke:#001A21;stroke-width:4px;stroke-linejoin:round}
+.lc-t{width:100%;border-collapse:collapse;font-size:16px}.lc-t th,.lc-t td{padding:5px 8px;border-top:1px solid var(--line);text-align:left}.lc-t th{border-top:0;font-size:14px;color:var(--muted)}.lc-t .r{text-align:right}.lc-t tr.on td{background:var(--wash)}.lc-t .btn.link{font-weight:700}.cl small.lc-w{color:var(--alert)}
+
 /* training */
 #trStaff .toolbar{margin-bottom:16px}#trStaff .info{min-height:1.4em}
 .vtx{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);gap:30px 50px;align-items:start;margin-bottom:46px}

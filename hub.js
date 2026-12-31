@@ -236,7 +236,7 @@
   window.LWHToolClear = window.LWHToolClear || {}; window.LWHToolClear.loadbuilder = () => { Object.keys(LB).forEach((k) => (LB[k] = 0)); $("lbRows").innerHTML = ""; loadBuilder(H.B); };
 
   /* ---------- wiring ---------- */
-  const DRAW = { carriers: (B) => window.CarrierMap.show(B), dealers: (B) => window.DealerMap.show(B), ask: examples, items: models, calendar, baymap: bayMap, tools: loadBuilder };
+  const DRAW = { locations: (B) => window.LocationMap.show(B), carriers: (B) => window.CarrierMap.show(B), dealers: (B) => window.DealerMap.show(B), ask: examples, items: models, calendar, baymap: bayMap, tools: loadBuilder };
   async function show(name) {
     if (name === "ask" && innerWidth > 1000) setTimeout(() => $("askQ").focus({ preventScroll: true }), 30);
     if (!DRAW[name]) return; const slow = !H.B; if (slow) busy(true, "Loading");

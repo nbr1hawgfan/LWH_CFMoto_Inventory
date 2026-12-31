@@ -13,6 +13,7 @@ window.APP_CONFIG = {
   modelPhotos: {},
   // Cities for dealers whose early loads (Nov 30 - Dec 4) shipped before the orders list began. Looked up on the dealers' own listings, Dec 26 2026.
   // "Name on the load": ["Name to show", "City", "ST"]
+  locationsFor: ["Tim Jennings", "Ronnie Robertson"],      // sign-in names, exactly as on the Users page, that see More > Locations
   dealerCities: {
     "ROCKY RIDGE RV OF IDABEL": ["Rocky Ridge RV of Idabel", "Idabel", "OK"],
     "DVORAK MOTORSPORTS": ["Dvorak Motorsports", "Bismarck", "ND"],
